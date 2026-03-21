@@ -1,0 +1,27 @@
+#screen-container {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+#screen-content {
+    flex: 1; 
+    padding-left: 60px; 
+    padding-top: 1.5rem;
+    padding-right: 1.5rem;
+    padding-bottom: 1.5rem;
+    background-color: #f8f9fa; 
+    min-width: 0; 
+}
+
+#screen-content {
+    flex: 1; 
+    padding-left: 60px; 
+    padding-top: calc(60px + 1.5rem); 
+    padding-right: 1.5rem;
+    padding-bottom: 1.5rem;
+    background-color: #f8f9fa; 
+    min-width: 0; 
+    height: 100vh; 
+    overflow-y: auto; 
+}

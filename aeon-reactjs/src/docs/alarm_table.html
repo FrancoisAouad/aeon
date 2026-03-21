@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Data Grid</title>
+    
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Alpine.js for Interactivity -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        [x-cloak] { display: none !important; }
+        
+        /* Custom Scrollbar for the table container */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden" x-data="datagrid()">
+
+    <!-- Main Content Wrapper -->
+    <div class="flex-1 flex flex-col h-full max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8">
+        
+        <!-- Header Section -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">Team Members</h1>
+                <p class="text-slate-500 text-sm mt-1">Manage your team, permissions, and status.</p>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <div class="bg-white p-2 rounded-lg border border-slate-200 shadow-sm text-center min-w-[100px]">
+                    <span class="block text-xs text-slate-400 font-medium uppercase">Total</span>
+                    <span class="block text-lg font-bold text-indigo-600" x-text="filteredData.length"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toolbar (Search & Export) -->
+        <div class="bg-white p-4 rounded-t-2xl border border-slate-200 border-b-0 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4 z-10">
+            
+            <!-- Search Bar -->
+            <div class="relative w-full sm:w-96 group">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i class="ph ph-magnifying-glass text-slate-400 group-focus-within:text-indigo-500 transition-colors"></i>
+                </div>
+                <input 
+                    type="text" 
+                    x-model="search"
+                    placeholder="Search by name, email, or role..." 
+                    class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-xl leading-5 bg-slate-50 text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-200 sm:text-sm"
+                >
+            </div>
+
+            <!-- Actions -->
+            <button 
+                @click="exportCSV"
+                class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-slate-200"
+            >
+                <i class="ph ph-download-simple text-lg"></i>
+                Export CSV
+            </button>
+        </div>
+
+        <!-- Data Grid Container -->
+        <div class="bg-white border border-slate-200 shadow-sm rounded-b-2xl overflow-hidden flex flex-col flex-1 min-h-0">
+            <div class="overflow-auto custom-scrollbar flex-1">
+                <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50 sticky top-0 z-10">
+                        <tr>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">User</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Role</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Joined</th>
+                            <th scope="col" class="px-6 py-4 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-100">
+                        <template x-for="item in filteredData" :key="item.id">
+                            <tr class="hover:bg-slate-50/80 transition-colors duration-150 group">
+                                <!-- User Column -->
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0 h-10 w-10">
+                                            <img class="h-10 w-10 rounded-full object-cover border-2 border-white shadow-sm" :src="item.avatar" alt="">
+                                        </div>
+                                        <div class="ml-4">
+                                            <div class="text-sm font-semibold text-slate-900" x-text="item.name"></div>
+                                            <div class="text-sm text-slate-500" x-text="item.email"></div>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <!-- Role Column -->
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm text-slate-700 flex items-center gap-1.5">
+                                        <i class="ph" :class="getRoleIcon(item.role)"></i>
+                                        <span x-text="item.role"></span>
+                                    </div>
+                                    <div class="text-xs text-slate-400" x-text="item.department"></div>
+                                </td>
+
+                                <!-- Status Column -->
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span 
+                                        class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full border"
+                                        :class="{
+                                            'bg-emerald-50 text-emerald-700 border-emerald-100': item.status === 'Active',
+                                            'bg-amber-50 text-amber-700 border-amber-100': item.status === 'Pending',
+                                            'bg-slate-100 text-slate-600 border-slate-200': item.status === 'Inactive'
+                                        }"
+                                    >
+                                        <span class="w-1.5 h-1.5 rounded-full mr-1.5 self-center" 
+                                            :class="{
+                                                'bg-emerald-500': item.status === 'Active',
+                                                'bg-amber-500': item.status === 'Pending',
+                                                'bg-slate-400': item.status === 'Inactive'
+                                            }"
+                                        ></span>
+                                        <span x-text="item.status"></span>
+                                    </span>
+                                </td>
+
+                                <!-- Date Column -->
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                                    <span x-text="formatDate(item.joined)"></span>
+                                </td>
+
+                                <!-- Action Column (Eye Button) -->
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <button 
+                                        @click="openModal(item)"
+                                        class="text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 p-2 rounded-lg transition-all duration-200 group-hover:shadow-sm"
+                                        title="View Details"
+                                    >
+                                        <!-- Eye Icon SVG -->
+                                        <i class="ph ph-eye text-xl"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+
+                        <!-- Empty State -->
+                        <tr x-show="filteredData.length === 0" x-cloak>
+                            <td colspan="5" class="px-6 py-12 text-center">
+                                <div class="flex flex-col items-center justify-center">
+                                    <div class="bg-slate-50 p-4 rounded-full mb-3">
+                                        <i class="ph ph-magnifying-glass text-3xl text-slate-300"></i>
+                                    </div>
+                                    <p class="text-slate-500 font-medium">No results found</p>
+                                    <p class="text-slate-400 text-sm mt-1">Try adjusting your search query.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Footer / Pagination Mockup -->
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-between">
+                <span class="text-sm text-slate-500">Showing <span class="font-medium text-slate-900" x-text="filteredData.length"></span> entries</span>
+                <div class="flex gap-2">
+                    <button class="px-3 py-1 border border-slate-200 rounded-md bg-white text-sm text-slate-400 cursor-not-allowed" disabled>Previous</button>
+                    <button class="px-3 py-1 border border-slate-200 rounded-md bg-white text-sm text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal (Detail View) -->
+    <div 
+        x-show="modalOpen" 
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-200"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        class="fixed inset-0 z-50 overflow-y-auto" 
+        aria-labelledby="modal-title" 
+        role="dialog" 
+        aria-modal="true"
+        x-cloak
+    >
+        <!-- Backdrop -->
+        <div class="flex items-center justify-center min-h-screen px-4 text-center sm:block sm:p-0">
+            <div 
+                class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" 
+                aria-hidden="true"
+                @click="modalOpen = false"
+            ></div>
+
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <!-- Modal Panel -->
+            <div 
+                class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full"
+                x-transition:enter="transition ease-out duration-300"
+                x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                x-transition:leave="transition ease-in duration-200"
+                x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+            >
+                <div class="absolute top-0 right-0 pt-4 pr-4">
+                    <button @click="modalOpen = false" type="button" class="bg-white rounded-md text-slate-400 hover:text-slate-500 focus:outline-none">
+                        <i class="ph ph-x text-xl"></i>
+                    </button>
+                </div>
+
+                <template x-if="selectedItem">
+                    <div>
+                        <!-- Modal Header with Gradient -->
+                        <div class="h-32 bg-gradient-to-r from-indigo-500 to-purple-600"></div>
+                        
+                        <div class="px-6 pb-6">
+                            <!-- Avatar Overlap -->
+                            <div class="relative -mt-16 mb-4">
+                                <img class="h-24 w-24 rounded-full border-4 border-white shadow-md object-cover" :src="selectedItem.avatar" alt="">
+                            </div>
+                            
+                            <!-- Content -->
+                            <div class="mb-6">
+                                <h3 class="text-2xl font-bold text-slate-900" x-text="selectedItem.name"></h3>
+                                <p class="text-slate-500" x-text="selectedItem.email"></p>
+                            </div>
+
+                            <!-- Detail Grid -->
+                            <div class="grid grid-cols-2 gap-4 mb-6">
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Role</span>
+                                    <p class="text-slate-700 font-medium mt-1" x-text="selectedItem.role"></p>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Department</span>
+                                    <p class="text-slate-700 font-medium mt-1" x-text="selectedItem.department"></p>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Status</span>
+                                    <div class="mt-1">
+                                        <span 
+                                            class="px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-md border"
+                                            :class="{
+                                                'bg-emerald-50 text-emerald-700 border-emerald-100': selectedItem.status === 'Active',
+                                                'bg-amber-50 text-amber-700 border-amber-100': selectedItem.status === 'Pending',
+                                                'bg-slate-100 text-slate-600 border-slate-200': selectedItem.status === 'Inactive'
+                                            }"
+                                            x-text="selectedItem.status"
+                                        ></span>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Joined</span>
+                                    <p class="text-slate-700 font-medium mt-1" x-text="formatDate(selectedItem.joined)"></p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-3">
+                                <button @click="modalOpen = false" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl transition-colors">
+                                    Close
+                                </button>
+                                <button class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl transition-colors shadow-lg shadow-indigo-200">
+                                    Edit Profile
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Logic -->
+    <script>
+        function datagrid() {
+            return {
+                search: '',
+                modalOpen: false,
+                selectedItem: null,
+                items: [
+                    { id: 1, name: 'aeon of Astora', email: 'praisethesun@lordran.com', role: 'Sun Warrior', department: 'Co-op Covenant', status: 'Active', joined: '2011-09-22', avatar: 'https://ui-avatars.com/api/?name=aeon+Astora&background=f59e0b&color=fff' },
+                    { id: 2, name: 'Siegmeyer of Catarina', email: 'onionknight@catarina.net', role: 'Adventurer', department: 'Exploration', status: 'Pending', joined: '2011-10-04', avatar: 'https://ui-avatars.com/api/?name=Siegmeyer+Catarina&background=cbd5e1&color=334155' },
+                    { id: 3, name: 'Big Hat Logan', email: 'logan@vinheim.edu', role: 'Sorcerer', department: 'Research', status: 'Active', joined: '2012-01-15', avatar: 'https://ui-avatars.com/api/?name=Big+Logan&background=6366f1&color=fff' },
+                    { id: 4, name: 'Patches the Hyena', email: 'trusty@tomb.com', role: 'Merchant', department: 'Sales', status: 'Inactive', joined: '2013-03-11', avatar: 'https://ui-avatars.com/api/?name=Patches&background=1e293b&color=fff' },
+                    { id: 5, name: 'Artorias', email: 'abysswalker@anorlondo.gov', role: 'Knight', department: 'Defense', status: 'Inactive', joined: '2011-08-01', avatar: 'https://ui-avatars.com/api/?name=Artorias&background=4338ca&color=fff' },
+                    { id: 6, name: 'Gwyndolin', email: 'darksun@anorlondo.gov', role: 'Deity', department: 'Administration', status: 'Active', joined: '2010-05-12', avatar: 'https://ui-avatars.com/api/?name=Gwyndolin&background=7e22ce&color=fff' },
+                    { id: 7, name: 'Andre of Astora', email: 'hammer@blacksmith.net', role: 'Blacksmith', department: 'Engineering', status: 'Active', joined: '2011-09-01', avatar: 'https://ui-avatars.com/api/?name=Andre+Astora&background=475569&color=fff' },
+                    { id: 8, name: 'Ostrava of Boletaria', email: 'prince@boletaria.com', role: 'Royalty', department: 'Diplomacy', status: 'Pending', joined: '2009-02-05', avatar: 'https://ui-avatars.com/api/?name=Ostrava&background=fbbf24&color=fff' },
+                    { id: 9, name: 'Maiden in Black', email: 'soul@nexus.net', role: 'Guide', department: 'Support', status: 'Active', joined: '2009-01-01', avatar: 'https://ui-avatars.com/api/?name=Maiden+Black&background=000&color=fff' },
+                    { id: 10, name: 'Emerald Herald', email: 'bearer@seekseek.lest', role: 'Fire Keeper', department: 'HR', status: 'Active', joined: '2014-03-11', avatar: 'https://ui-avatars.com/api/?name=Emerald+Herald&background=10b981&color=fff' },
+                    { id: 11, name: 'Eileen the Crow', email: 'hunter@dreams.yh', role: 'Hunter', department: 'Security', status: 'Inactive', joined: '2015-03-24', avatar: 'https://ui-avatars.com/api/?name=Eileen+Crow&background=374151&color=fff' }
+                ],
+
+                get filteredData() {
+                    if (this.search === '') return this.items;
+                    const query = this.search.toLowerCase();
+                    return this.items.filter(item => 
+                        item.name.toLowerCase().includes(query) || 
+                        item.email.toLowerCase().includes(query) ||
+                        item.role.toLowerCase().includes(query)
+                    );
+                },
+
+                getRoleIcon(role) {
+                    const map = {
+                        'Sun Warrior': 'ph-sun',
+                        'Adventurer': 'ph-path',
+                        'Sorcerer': 'ph-magic-wand',
+                        'Merchant': 'ph-storefront',
+                        'Knight': 'ph-shield',
+                        'Deity': 'ph-crown',
+                        'Blacksmith': 'ph-hammer',
+                        'Hunter': 'ph-crosshair'
+                    };
+                    return map[role] || 'ph-user';
+                },
+
+                formatDate(dateString) {
+                    const options = { year: 'numeric', month: 'short', day: 'numeric' };
+                    return new Date(dateString).toLocaleDateString('en-US', options);
+                },
+
+                openModal(item) {
+                    this.selectedItem = item;
+                    this.modalOpen = true;
+                },
+
+                exportCSV() {
+                    const data = this.filteredData;
+                    if (data.length === 0) return;
+
+                    const headers = ['ID', 'Name', 'Email', 'Role', 'Department', 'Status', 'Joined'];
+                    const csvContent = [
+                        headers.join(','),
+                        ...data.map(item => [
+                            item.id,
+                            `"${item.name}"`,
+                            `"${item.email}"`,
+                            `"${item.role}"`,
+                            `"${item.department}"`,
+                            item.status,
+                            item.joined
+                        ].join(','))
+                    ].join('\n');
+
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', 'team_members.csv');
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

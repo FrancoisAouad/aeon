@@ -1,0 +1,40 @@
+.table-header {
+    display: flex;
+    justify-content: space-between; 
+    align-items: center;
+    padding: 0.5rem 1rem; 
+    border-bottom: 1px solid #dee2e6;
+    background-color: #ffffff; 
+    border-radius: 8px; 
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); 
+}
+
+.search-input-container {
+    display: flex;
+    align-items: center;
+    max-width: 450px; 
+    gap: 1rem; 
+}
+
+.action-buttons-container {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem; 
+}
+
+.grid-header-button {
+    height: 2.5rem; 
+    border-radius: 6px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.p-button-primary {
+    background-color: #4959EA !important; 
+    border-color: #4959EA !important;
+}
+
+.p-button-danger {
+    background-color: #dc3545 !important;
+    border-color: #dc3545 !important;
+}

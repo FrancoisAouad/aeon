@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Automation Workflow Ideas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .workflow-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .workflow-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .workflow-card h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .workflow-number {
+            background: #667eea;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .trigger {
+            background: #e3f2fd;
+            border-left: 3px solid #2196f3;
+            padding: 12px 15px;
+            margin: 15px 0;
+            border-radius: 6px;
+        }
+
+        .trigger strong {
+            color: #1976d2;
+        }
+
+        .actions {
+            margin-top: 15px;
+        }
+
+        .actions strong {
+            color: #764ba2;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .actions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .actions li {
+            padding: 8px 0 8px 30px;
+            position: relative;
+            color: #555;
+        }
+
+        .actions li:before {
+            content: "→";
+            position: absolute;
+            left: 10px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .implementation-notes {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            margin-top: 40px;
+            border-radius: 12px;
+        }
+
+        .implementation-notes h3 {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+        }
+
+        .implementation-notes ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .implementation-notes li {
+            padding: 10px 0 10px 30px;
+            position: relative;
+        }
+
+        .implementation-notes li:before {
+            content: "✓";
+            position: absolute;
+            left: 5px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 10px;
+            }
+
+            header {
+                padding: 40px 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .workflow-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>aeon Automation Workflow Ideas</h1>
+            <p class="subtitle">Practical Automations Workflow ideas</p>
+        </header>
+
+        <div class="content">
+            <div class="workflow-card">
+                <h2><span class="workflow-number">1</span> Incident Response Orchestrator</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> EventBridge alert
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>Call the aeon API to register the alert and update the database</li>
+                        <li>aeon will then run the workflow and call the n8n api</li>
+                        <li>n8n will then make an API call to jenkins and run a job that handles ansible playbooks</li>
+                        <li>Ansible will do the needed checks and generate reports which will be uploaded to S3</li>
+                        <li>The workflow will then generate a times download link for the files</li>
+                        <li>It will create the FS, push a notification to the COps+Support space with the download link</li>
+                        <li>It will finally update the incident report sheet</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="workflow-card">
+                <h2><span class="workflow-number">2</span> Auto-Scaling Cost Optimizer</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> Schedule daily
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>Check cloud resource utilization</li>
+                        <li>Identify specific resources</li>
+                        <li>Sends reports to ClOps team</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="workflow-card">
+                <h2><span class="workflow-number">3</span> Failed Deployment Rollback</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> CI/CD webhook - Jenkins
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>Detect deployment failure from pipeline</li>
+                        <li>Interact with aeon API which will send the logs to Ollama to identify the issue</li>
+                        <li>Notify development and ops teams</li>
+                        <li>Create post-mortem document template</li>
+                        <li>Update aeon Jenkins menu with failure reason and date</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="workflow-card">
+                <h2><span class="workflow-number">4</span> Security Vulnerability Scanner</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> New Docker image pushed to ECR
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>Scan container images with Trivy/Snyk</li>
+                        <li>Post vulnerability results to spaces</li>
+                        <li>Create Jira tickets for critical CVEs</li>
+                        <li>Generate security compliance reports</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="workflow-card">
+                <h2><span class="workflow-number">5</span> User Access Auditor</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> Schedule (weekly)
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>Query IAM roles and permissions</li>
+                        <li>Identify inactive or excessive privileges</li>
+                        <li>Generate audit reports</li>
+                        <li>Notify security team of findings</li>
+                    </ul>
+                </div>
+            <div class="workflow-card">
+                <h2><span class="workflow-number">6</span> Database Backup Validator</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> Post-backup webhook
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>Perform test restore on staging database</li>
+                        <li>Verify data integrity and completeness</li>
+                        <li>Send success/failure notifications to team</li>
+                        <li>Update backup SLA metrics and dashboards</li>
+                        <li>Log backup validation history</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="workflow-card">
+                <h2><span class="workflow-number">7</span> Multi-Cloud Resource Tagger</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> New resource created or existing ones
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>Check for required tags (owner, environment, cost-center)</li>
+                        <li>Auto-tag resources based on predefined rules</li>
+                        <li>Notify team if required tags are missing</li>
+                        <li>Generate compliance reports</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="workflow-card">
+                <h2><span class="workflow-number">8</span> Log Analysis & Anomaly Detector</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> Schedule (every 15 minutes)
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>Query Grafana/NR for error patterns</li>
+                        <li>Compare current metrics against baseline</li>
+                        <li>Create incidents for detected anomalies</li>
+                        <li>Generate trend analysis reports</li>
+                        <li>Alert relevant teams based on severity</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="workflow-card">
+                <h2><span class="workflow-number">9</span> Environment Provisioning Pipeline</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> Create new instances from the Composer Menu
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>Run Terraform to provision infrastructure</li>
+                        <li>Configure monitoring and alerting</li>
+                        <li>Setup CI/CD pipelines for new environment</li>
+                        <li>Send credentials securely to requestor</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="workflow-card">
+                <h2><span class="workflow-number">10</span> OpenVPN Setups</h2>
+                <div class="trigger">
+                    <strong>Trigger:</strong> Launched from aeon Menu
+                </div>
+                <div class="actions">
+                    <strong>Actions:</strong>
+                    <ul>
+                        <li>aeon makes an api call to n8n to execute OpenVPN setup workflow</li>
+                        <li>n8n will run an ansible playbook from jenkins</li>
+                        <li>An email will be sent with the new credentials and the config files</li>
+                        <li>Users will be notified</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="implementation-notes">
+                <h3>Implementation Notes</h3>
+                <ul>
+                    <li>All workflows can be built visually in n8n's canvas</li>
+                    <li>Export as JSON for version control in Git</li>
+                    <li>Use n8n's webhook triggers for event-driven automation</li>
+                    <li>Leverage n8n's built-in nodes for popular DevOps tools</li>
+                    <li>Test workflows in staging before production deployment</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

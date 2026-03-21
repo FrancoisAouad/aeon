@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>aeon Platform - UI Draft</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/primeflex/primeflex.css" />
+    <link rel="stylesheet" href="https://unpkg.com/primeicons/primeicons.css" />
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- General Styling to Mimic aeon Theme --- */
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            color: #343a40;
+        }
+
+        /* Topbar */
+        .topbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e9ecef;
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-logo {
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: #5C6BC0; /* Your Brand Color */
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Cards */
+        .card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Custom Table Styling (Mimicking PrimeReact DataTable) */
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .custom-table th {
+            text-align: left;
+            padding: 1rem;
+            background-color: #f8f9fa;
+            color: #495057;
+            font-weight: 600;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .custom-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #e9ecef;
+            color: #495057;
+        }
+
+        .custom-table tr:hover {
+            background-color: #f8faff;
+        }
+
+        /* Status Tags */
+        .tag {
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .tag-success { background-color: #d1e7dd; color: #0f5132; } /* Released */
+        .tag-warning { background-color: #fff3cd; color: #664d03; } /* Submitted */
+        .tag-info { background-color: #cff4fc; color: #055160; }    /* Dev */
+
+        /* Buttons */
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: 0.2s;
+        }
+        .btn-primary { background-color: #5C6BC0; color: white; }
+        .btn-primary:hover { background-color: #4a56a0; }
+        
+        .btn-outline { background: transparent; border: 1px solid #5C6BC0; color: #5C6BC0; }
+        .btn-outline:hover { background: #eff0ff; }
+
+        .btn-icon { background: transparent; color: #6c757d; padding: 0.5rem; }
+        .btn-icon:hover { background: #e9ecef; border-radius: 50%; color: #343a40; }
+
+        /* Tabs Mockup */
+        .tabs-header {
+            display: flex;
+            border-bottom: 1px solid #dee2e6;
+            margin-bottom: 1.5rem;
+        }
+        .tab-item {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            color: #6c757d;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-item.active {
+            color: #5C6BC0;
+            border-bottom: 3px solid #5C6BC0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="topbar">
+        <div class="flex align-items-center gap-3">
+            <button class="btn-icon"><i class="pi pi-arrow-left"></i></button>
+            <div>
+                <div style="font-size: 0.85rem; color: #888;">Products / Portfolio</div>
+                <div class="brand-logo">
+                    <i class="pi pi-box"></i> aeon CRM
+                </div>
+            </div>
+        </div>
+        <div>
+            <button class="btn btn-primary">
+                <i class="pi pi-plus"></i> New Release
+            </button>
+        </div>
+    </div>
+
+    <div style="max-width: 1200px; margin: 2rem auto; padding: 0 1rem;">
+        
+        <div class="grid">
+            <div class="col-12 md:col-4">
+                <div class="card flex align-items-center justify-content-between mb-0">
+                    <div>
+                        <div class="text-500 font-medium mb-1">Latest Version</div>
+                        <div class="text-900 font-bold text-2xl">v2.4.1</div>
+                    </div>
+                    <div class="flex align-items-center justify-content-center bg-green-100 border-round" style="width:2.5rem;height:2.5rem">
+                        <i class="pi pi-check text-green-500 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 md:col-4">
+                <div class="card flex align-items-center justify-content-between mb-0">
+                    <div>
+                        <div class="text-500 font-medium mb-1">Active Clients</div>
+                        <div class="text-900 font-bold text-2xl">4 Clients</div>
+                    </div>
+                    <div class="flex align-items-center justify-content-center bg-blue-100 border-round" style="width:2.5rem;height:2.5rem">
+                        <i class="pi pi-users text-blue-500 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 md:col-4">
+                <div class="card flex align-items-center justify-content-between mb-0">
+                    <div>
+                        <div class="text-500 font-medium mb-1">Status</div>
+                        <div class="text-green-500 font-bold text-xl">Healthy</div>
+                    </div>
+                    <div class="flex align-items-center justify-content-center bg-green-100 border-round" style="width:2.5rem;height:2.5rem">
+                        <i class="pi pi-heart text-green-500 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            
+            <div class="tabs-header">
+                <div class="tab-item active"><i class="pi pi-list mr-2"></i>Releases</div>
+                <div class="tab-item"><i class="pi pi-users mr-2"></i>Client Matrix</div>
+                <div class="tab-item"><i class="pi pi-cog mr-2"></i>Settings</div>
+            </div>
+
+            <div class="flex justify-content-between align-items-center mb-3">
+                <h3 class="m-0 text-700">Release History</h3>
+                <div class="p-input-icon-left">
+                    <input type="text" placeholder="Search version..." style="padding: 0.5rem; border: 1px solid #ddd; border-radius: 6px;">
+                </div>
+            </div>
+
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Version</th>
+                        <th>Type</th>
+                        <th>Date Created</th>
+                        <th>Status</th>
+                        <th>Artifacts</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>v2.4.1</strong></td>
+                        <td>Patch</td>
+                        <td>Nov 20, 2025</td>
+                        <td><span class="tag tag-success">Released</span></td>
+                        <td><i class="pi pi-file-zip text-primary cursor-pointer"></i> build-2.4.1.jar</td>
+                        <td><button class="btn-icon"><i class="pi pi-ellipsis-h"></i></button></td>
+                    </tr>
+                    <tr>
+                        <td><strong>v2.5.0-RC1</strong></td>
+                        <td>Minor</td>
+                        <td>Nov 25, 2025</td>
+                        <td><span class="tag tag-warning">Submitted</span></td>
+                        <td><i class="pi pi-file-zip text-primary cursor-pointer"></i> build-2.5.0.jar</td>
+                        <td>
+                            <button class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">Promote</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>v2.5.0-DEV</strong></td>
+                        <td>Dev</td>
+                        <td>Nov 27, 2025</td>
+                        <td><span class="tag tag-info">Dev</span></td>
+                        <td><i class="pi pi-spin pi-spinner text-gray-400"></i> Building...</td>
+                        <td>
+                            <button class="btn-icon" disabled><i class="pi pi-ellipsis-h"></i></button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</body>
+</html>
