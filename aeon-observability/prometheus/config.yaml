@@ -1,0 +1,83 @@
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  scrape_timeout:      10s
+  external_labels:
+    environment: aeon
+    region:      local
+
+# ── Alertmanager ──────────────────────────────────────────────────────────────
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+          # - alertmanager:9093
+
+# ── Rules ─────────────────────────────────────────────────────────────────────
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+# ── Scrape configs ────────────────────────────────────────────────────────────
+scrape_configs:
+
+  # ── Prometheus self ───────────────────────────────────────────────────────
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # ── OTel Collector (forwarded app metrics) ────────────────────────────────
+  - job_name: otel-collector
+    static_configs:
+      - targets: ['otel-collector:8889']
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'otel_(.*)'
+        target_label: __name__
+        replacement: '${1}'
+
+  # ── OTel Collector internal metrics ───────────────────────────────────────
+  - job_name: otel-collector-internal
+    static_configs:
+      - targets: ['otel-collector:8888']
+
+  # ── Aeon Backend ────────────────────────────────────────────────────────────
+  - job_name: aeon-backend
+    static_configs:
+      - targets: ['api:8021']
+    metrics_path: /metrics
+    relabel_configs:
+      - target_label: service
+        replacement: aeon-backend
+
+  # ── Aeon AI ────────────────────────────────────────────────────────
+  - job_name: aeon-ai
+    static_configs:
+      - targets: ['aeon:8000']
+    metrics_path: /metrics
+    relabel_configs:
+      - target_label: service
+        replacement: aeon-ai
+
+  # ── Qdrant ────────────────────────────────────────────────────────────────
+  - job_name: qdrant
+    static_configs:
+      - targets: ['qdrant:6333']     # qdrant exposes /metrics on REST port
+    metrics_path: /metrics
+    relabel_configs:
+      - target_label: service
+        replacement: qdrant
+
+  # ── Ollama ────────────────────────────────────────────────────────────────
+  - job_name: ollama
+    static_configs:
+      - targets: ['ollama:11434']
+    metrics_path: /metrics
+    relabel_configs:
+      - target_label: service
+        replacement: ollama
+
+  # ── Grafana self ──────────────────────────────────────────────────────────
+  - job_name: grafana
+    static_configs:
+      - targets: ['grafana:3000']
+    metrics_path: /metrics
