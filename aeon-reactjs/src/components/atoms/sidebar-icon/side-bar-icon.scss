@@ -1,0 +1,35 @@
+$icon-size: 1.875rem; 
+$selected-color: #5C6BC0;
+$text-color: #F2FCFB;
+
+.icon-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    aspect-ratio: 1;
+    width: 100%;
+    padding: 0.75rem 0; 
+    transition: background-color 0.2s ease;
+
+    &:hover {
+        cursor: pointer;
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+    
+    .svg-icon { 
+        width: $icon-size;
+        height: $icon-size;
+        
+        filter: invert(90%); 
+        transition: filter 0.3s ease;
+    }
+
+    &.selected {
+        background-color: $selected-color;
+        border-left: 5px solid $text-color; 
+
+        .svg-icon {
+            filter: invert(100%); 
+        }
+    }
+}

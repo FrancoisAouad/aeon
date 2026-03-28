@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>aeon n8n Orchestrator</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Alpine.js -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        [x-cloak] { display: none !important; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        aeon: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                            900: '#4c1d95',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased h-screen flex flex-col overflow-hidden" x-data="orchestrator()">
+
+    <!-- TOP BAR -->
+    <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 z-30 flex-shrink-0">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 w-64">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-200">
+                <i class="ph-bold ph-lightning"></i>
+            </div>
+            <span class="text-lg font-bold text-slate-800 tracking-tight">aeon<span class="text-indigo-600">.n8n</span></span>
+        </div>
+
+        <!-- Global Search -->
+        <div class="flex-1 max-w-xl mx-auto px-4">
+            <div class="relative group">
+                <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors"></i>
+                <input type="text" x-model="globalSearch" placeholder="Search workflows, executions, or settings..." 
+                    class="w-full pl-10 pr-4 py-2 bg-slate-100 border-transparent rounded-xl text-sm focus:bg-white focus:border-indigo-300 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all">
+            </div>
+        </div>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-4 w-64 justify-end">
+            <!-- Server Status Badge -->
+            <div class="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-100 text-xs font-semibold">
+                <span class="relative flex h-2 w-2">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                Online
+            </div>
+            
+            <div class="h-8 w-px bg-slate-200"></div>
+
+            <button class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors">
+                <i class="ph-fill ph-bell"></i>
+            </button>
+            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-md border-2 border-white">
+                SA
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-64 bg-slate-900 text-slate-300 flex-shrink-0 flex flex-col overflow-y-auto">
+            <!-- Navigation Groups -->
+            <nav class="flex-1 p-4 space-y-8">
+                
+                <!-- Group 1: Orchestration -->
+                <div>
+                    <h3 class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Orchestration</h3>
+                    <div class="space-y-1">
+                        <a href="#" @click.prevent="activeTab = 'workflows'" :class="activeTab === 'workflows' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/50' : 'hover:bg-slate-800 hover:text-white'" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-sm font-medium group">
+                            <i class="ph ph-tree-structure text-lg" :class="activeTab === 'workflows' ? 'text-white' : 'text-slate-500 group-hover:text-white'"></i>
+                            Workflows
+                        </a>
+                        <a href="#" @click.prevent="activeTab = 'executions'" :class="activeTab === 'executions' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 hover:text-white'" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-sm font-medium group">
+                            <i class="ph ph-play-circle text-lg" :class="activeTab === 'executions' ? 'text-white' : 'text-slate-500 group-hover:text-white'"></i>
+                            Executions
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Group 2: Platform -->
+                <div>
+                    <h3 class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Platform</h3>
+                    <div class="space-y-1">
+                        <a href="#" @click.prevent="activeTab = 'integrations'" :class="activeTab === 'integrations' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 hover:text-white'" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-sm font-medium group">
+                            <i class="ph ph-plugs-connected text-lg" :class="activeTab === 'integrations' ? 'text-white' : 'text-slate-500 group-hover:text-white'"></i>
+                            Integrations
+                        </a>
+                        <a href="#" @click.prevent="activeTab = 'users'" :class="activeTab === 'users' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 hover:text-white'" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-sm font-medium group">
+                            <i class="ph ph-users text-lg" :class="activeTab === 'users' ? 'text-white' : 'text-slate-500 group-hover:text-white'"></i>
+                            Users & Access
+                        </a>
+                        <a href="#" @click.prevent="activeTab = 'config'" :class="activeTab === 'config' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 hover:text-white'" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-sm font-medium group">
+                            <i class="ph ph-faders text-lg" :class="activeTab === 'config' ? 'text-white' : 'text-slate-500 group-hover:text-white'"></i>
+                            Configuration
+                        </a>
+                    </div>
+                </div>
+
+            </nav>
+
+            <!-- Sidebar Footer -->
+            <div class="p-4 bg-slate-950">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-indigo-400">
+                        <i class="ph-bold ph-database"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-white">Production DB</p>
+                        <p class="text-[10px] text-slate-500">v1.24.1 • Stable</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CONTENT AREA -->
+        <main class="flex-1 bg-slate-50/50 relative overflow-hidden flex flex-col">
+            
+            <!-- Dynamic Toolbar based on Active Tab -->
+            <div class="h-16 px-8 flex items-center justify-between border-b border-slate-200 bg-white/50 backdrop-blur-sm sticky top-0 z-20">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800" x-text="getPageTitle()"></h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    
+                    <!-- WORKFLOW SPECIFIC ACTIONS -->
+                    <template x-if="activeTab === 'workflows'">
+                        <div class="flex gap-2">
+                            <input type="file" x-ref="importFile" class="hidden" accept=".json" @change="handleImport">
+                            <button @click="$refs.importFile.click()" class="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 text-slate-600 rounded-lg hover:border-indigo-300 hover:text-indigo-600 transition-colors text-sm font-medium shadow-sm">
+                                <i class="ph ph-upload-simple"></i> Import
+                            </button>
+                            <button @click="createWorkflow" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium shadow-sm shadow-indigo-200">
+                                <i class="ph-bold ph-plus"></i> New Workflow
+                            </button>
+                        </div>
+                    </template>
+                    
+                    <!-- USER SPECIFIC ACTIONS -->
+                    <template x-if="activeTab === 'users'">
+                        <button @click="inviteUser" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium shadow-sm shadow-indigo-200">
+                            <i class="ph-bold ph-user-plus"></i> Invite User
+                        </button>
+                    </template>
+
+                </div>
+            </div>
+
+            <!-- SCROLLABLE CONTENT -->
+            <div class="flex-1 overflow-y-auto p-8">
+                
+                <!-- 1. WORKFLOWS VIEW -->
+                <div x-show="activeTab === 'workflows'" x-transition class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <template x-for="wf in filteredWorkflows" :key="wf.id">
+                        <div class="bg-white rounded-xl border border-slate-200 hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-500/10 transition-all group flex flex-col h-48 relative overflow-hidden">
+                            <!-- Header -->
+                            <div class="p-4 flex justify-between items-start">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 rounded-full" :class="wf.active ? 'bg-emerald-500 shadow-[0_0_0_2px_#d1fae5]' : 'bg-slate-300'"></div>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400" x-text="wf.active ? 'Active' : 'Stopped'"></span>
+                                </div>
+                                <div class="opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                                    <button @click="openWorkflowModal(wf)" class="p-1 hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 rounded"><i class="ph-fill ph-eye"></i></button>
+                                    <button @click="downloadWorkflow(wf)" class="p-1 hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 rounded"><i class="ph-fill ph-download-simple"></i></button>
+                                </div>
+                            </div>
+                            
+                            <!-- Body -->
+                            <div class="px-4 flex-1">
+                                <h3 class="font-bold text-slate-800 line-clamp-2 group-hover:text-indigo-600 transition-colors" x-text="wf.name"></h3>
+                                <p class="text-xs text-slate-400 font-mono mt-1" x-text="'ID: ' + wf.id"></p>
+                            </div>
+
+                            <!-- Footer -->
+                            <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                                <span><i class="ph-fill ph-circles-three-plus mr-1"></i> <span x-text="wf.nodes.length"></span> Nodes</span>
+                                <span x-text="formatDate(wf.updatedAt)"></span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- 2. USERS VIEW -->
+                <div x-show="activeTab === 'users'" x-cloak class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                                <th class="px-6 py-3 font-semibold text-slate-500">User</th>
+                                <th class="px-6 py-3 font-semibold text-slate-500">Role</th>
+                                <th class="px-6 py-3 font-semibold text-slate-500">Last Active</th>
+                                <th class="px-6 py-3 font-semibold text-slate-500 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <template x-for="user in users" :key="user.id">
+                                <tr class="hover:bg-slate-50/50 transition-colors">
+                                    <td class="px-6 py-4 flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs" x-text="getInitials(user.name)"></div>
+                                        <div>
+                                            <p class="font-medium text-slate-900" x-text="user.name"></p>
+                                            <p class="text-slate-500 text-xs" x-text="user.email"></p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium" 
+                                            :class="user.role === 'Admin' ? 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-700/10' : 'bg-slate-50 text-slate-600 ring-1 ring-inset ring-slate-500/10'" 
+                                            x-text="user.role"></span>
+                                    </td>
+                                    <td class="px-6 py-4 text-slate-500">2 mins ago</td>
+                                    <td class="px-6 py-4 text-right">
+                                        <button class="text-indigo-600 hover:text-indigo-800 font-medium text-xs">Manage API Keys</button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 3. CONFIGURATION VIEW -->
+                <div x-show="activeTab === 'config'" x-cloak class="max-w-2xl mx-auto space-y-6">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i class="ph-duotone ph-globe text-indigo-500"></i> Server Connection
+                        </h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">n8n Instance URL</label>
+                                <div class="flex gap-2">
+                                    <input type="text" x-model="config.url" class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono text-slate-600">
+                                    <button class="px-4 py-2 bg-slate-100 text-slate-700 font-medium rounded-lg hover:bg-slate-200 text-sm">Test</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">API Key</label>
+                                <input type="password" x-model="config.apiKey" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono text-slate-600">
+                            </div>
+                            <div class="pt-4 border-t border-slate-100 flex justify-end">
+                                <button class="px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 text-sm shadow-sm">Save Configuration</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. INTEGRATIONS VIEW (Placeholder) -->
+                <div x-show="activeTab === 'integrations'" x-cloak class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center text-center">
+                        <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-2xl mb-3"><i class="ph-fill ph-slack-logo"></i></div>
+                        <h4 class="font-bold text-slate-800">Slack</h4>
+                        <span class="text-xs text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded mt-2">Connected</span>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center text-center opacity-75">
+                        <div class="w-12 h-12 bg-slate-50 text-slate-600 rounded-xl flex items-center justify-center text-2xl mb-3"><i class="ph-fill ph-google-logo"></i></div>
+                        <h4 class="font-bold text-slate-800">Google Sheets</h4>
+                        <button class="mt-3 text-xs font-medium text-indigo-600 hover:underline">Connect</button>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- WORKFLOW DETAIL MODAL -->
+    <div x-show="modalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4" x-cloak>
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="modalOpen = false"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col overflow-hidden max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-lg text-slate-800" x-text="selectedWf?.name"></h3>
+                <button @click="modalOpen = false" class="text-slate-400 hover:text-slate-600"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-auto">
+                <div class="bg-slate-900 rounded-lg p-4 overflow-x-auto">
+                    <pre class="font-mono text-xs text-emerald-400" x-text="JSON.stringify(selectedWf, null, 2)"></pre>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+                <button @click="modalOpen = false" class="px-4 py-2 text-slate-600 hover:bg-slate-200 rounded-lg text-sm font-medium">Close</button>
+                <button class="px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg text-sm font-medium shadow-sm">Edit in Editor</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function orchestrator() {
+            return {
+                activeTab: 'workflows',
+                modalOpen: false,
+                globalSearch: '',
+                selectedWf: null,
+                
+                config: {
+                    url: 'https://n8n.aeon.ai',
+                    apiKey: 'n8n_api_xxxxxxxx'
+                },
+
+                workflows: [
+                    { id: 'wf_001', name: 'Dark Souls Lore Scraper', active: true, updatedAt: '2023-10-24', nodes: [1,2,3,4] },
+                    { id: 'wf_002', name: 'Daily Sun Praise Bot', active: true, updatedAt: '2023-10-25', nodes: [1,2] },
+                    { id: 'wf_003', name: 'Postgres Sync -> Slack', active: false, updatedAt: '2023-10-20', nodes: [1,2,3,4,5,6] },
+                    { id: 'wf_004', name: 'New User Onboarding', active: true, updatedAt: '2023-10-25', nodes: [1,2,3] },
+                    { id: 'wf_005', name: 'Stripe Webhook Handler', active: false, updatedAt: '2023-10-18', nodes: [1,2] },
+                ],
+
+                users: [
+                    { id: 1, name: 'aeon Astora', email: 'sunbro@aeon.ai', role: 'Admin' },
+                    { id: 2, name: 'Siegmeyer Catarina', email: 'onion@aeon.ai', role: 'Member' },
+                    { id: 3, name: 'Big Hat Logan', email: 'magic@aeon.ai', role: 'Member' },
+                ],
+
+                get filteredWorkflows() {
+                    if(!this.globalSearch) return this.workflows;
+                    const q = this.globalSearch.toLowerCase();
+                    return this.workflows.filter(w => w.name.toLowerCase().includes(q));
+                },
+
+                getPageTitle() {
+                    const titles = {
+                        'workflows': 'Workflow Orchestration',
+                        'executions': 'Execution History',
+                        'integrations': 'Integration Hub',
+                        'users': 'Team Management',
+                        'config': 'Server Configuration'
+                    };
+                    return titles[this.activeTab];
+                },
+
+                formatDate(dateStr) {
+                    return new Date(dateStr).toLocaleDateString();
+                },
+
+                getInitials(name) {
+                    return name.split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase();
+                },
+
+                openWorkflowModal(wf) {
+                    this.selectedWf = wf;
+                    this.modalOpen = true;
+                },
+
+                downloadWorkflow(wf) {
+                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(wf, null, 2));
+                    const link = document.createElement('a');
+                    link.href = dataStr;
+                    link.download = `${wf.name.replace(/\s+/g, '_')}.json`;
+                    link.click();
+                },
+
+                handleImport(event) {
+                    const file = event.target.files[0];
+                    if(!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const json = JSON.parse(e.target.result);
+                        this.workflows.unshift({
+                            id: 'wf_' + Math.random().toString(36).substr(2,5),
+                            name: json.name || "Imported Workflow",
+                            active: false,
+                            updatedAt: new Date().toISOString(),
+                            nodes: json.nodes || []
+                        });
+                        alert("Workflow Imported Successfully");
+                    };
+                    reader.readAsText(file);
+                },
+
+                createWorkflow() {
+                    const name = prompt("Workflow Name:");
+                    if(name) {
+                        this.workflows.unshift({
+                            id: 'wf_' + Math.random().toString(36).substr(2,5),
+                            name: name,
+                            active: false,
+                            updatedAt: new Date().toISOString(),
+                            nodes: []
+                        });
+                    }
+                },
+
+                inviteUser() {
+                    const email = prompt("Enter email address:");
+                    if(email) {
+                        this.users.push({
+                            id: Date.now(),
+                            name: email.split('@')[0],
+                            email: email,
+                            role: 'Member'
+                        });
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

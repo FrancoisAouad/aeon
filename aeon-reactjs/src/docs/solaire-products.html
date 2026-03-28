@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>aeon Platform - Full Prototype</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/primeflex/primeflex.css" />
+    <link rel="stylesheet" href="https://unpkg.com/primeicons/primeicons.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CORE STYLING --- */
+        :root {
+            --primary-color: #5C6BC0;
+            --primary-dark: #3f51b5;
+            --bg-color: #f8f9fa;
+            --text-color: #343a40;
+            --border-color: #dee2e6;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background-color: #ffffff;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 3rem;
+        }
+
+        .nav-item {
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            color: #6c757d;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.2s;
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-item:hover {
+            background-color: #f1f3ff;
+            color: var(--primary-color);
+        }
+
+        .nav-item.active {
+            background-color: #e8eaf6;
+            color: var(--primary-color);
+        }
+
+        /* --- MAIN AREA --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- TOPBAR & SWITCHER --- */
+        .topbar {
+            height: 70px;
+            background-color: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            flex-shrink: 0;
+        }
+
+        /* The Product Switcher Component */
+        .product-switcher {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.5rem 1rem;
+            background: #f8f9fa;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            min-width: 200px;
+            transition: 0.2s;
+        }
+
+        .product-switcher:hover {
+            border-color: var(--primary-color);
+        }
+
+        .product-switcher select {
+            appearance: none;
+            background: transparent;
+            border: none;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            color: var(--text-color);
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        /* --- VIEWS --- */
+        .view-container {
+            padding: 2rem;
+            overflow-y: auto;
+            height: 100%;
+        }
+
+        /* Dashboard Cards */
+        .d-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-top: 4px solid var(--primary-color);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .d-card:hover { transform: translateY(-5px); }
+
+        /* Detail View Elements */
+        .tag { padding: 0.25rem 0.6rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .tag-success { background: #d1e7dd; color: #0f5132; }
+        .tag-warning { background: #fff3cd; color: #664d03; }
+        .tag-info { background: #cff4fc; color: #055160; }
+
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .data-table th { background: #f8f9fa; padding: 1rem; text-align: left; font-size: 0.85rem; color: #6c757d; font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        .data-table td { padding: 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+        .data-table tr:last-child td { border-bottom: none; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <i class="pi pi-box" style="font-size: 1.8rem;"></i>
+            <span>aeon</span>
+        </div>
+        
+        <nav>
+            <div class="nav-item active" onclick="showDashboard()">
+                <i class="pi pi-th-large"></i> Portfolio
+            </div>
+            <div class="nav-item">
+                <i class="pi pi-chart-line"></i> Analytics
+            </div>
+            <div class="nav-item">
+                <i class="pi pi-cog"></i> Settings
+            </div>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <header class="topbar">
+            <div class="flex align-items-center gap-4">
+                <span class="text-gray-500 text-sm font-semibold uppercase">Context:</span>
+                
+                <div class="product-switcher">
+                    <i class="pi pi-box text-primary"></i>
+                    <select id="productSelect" onchange="switchProduct(this.value)">
+                        <option value="dashboard">All Products (Dashboard)</option>
+                        <option disabled>──────────</option>
+                        <option value="1">aeon CRM</option>
+                        <option value="2">Ops Runner</option>
+                        <option value="3">Client Portal</option>
+                        <option value="4">Analytics Engine</option>
+                    </select>
+                    <i class="pi pi-chevron-down text-gray-500" style="position:absolute; right: 10px; pointer-events: none;"></i>
+                </div>
+            </div>
+
+            <div class="flex align-items-center gap-3">
+                <div class="flex align-items-center gap-2 text-sm text-gray-600">
+                    <span class="w-2rem h-2rem border-circle bg-green-100 flex align-items-center justify-content-center text-green-600 font-bold">A</span>
+                    <span>Admin User</span>
+                </div>
+            </div>
+        </header>
+
+        <div id="viewContainer" class="view-container">
+            
+            <div id="dashboardView">
+                <h1 class="text-3xl font-bold mb-2">Product Portfolio</h1>
+                <p class="text-gray-500 mb-5">Overview of all internal aeon modules.</p>
+
+                <div class="grid">
+                    <div class="col-12 md:col-6 lg:col-3">
+                        <div class="d-card" onclick="switchProduct('1')">
+                            <h3 class="mt-0 mb-1">aeon CRM</h3>
+                            <div class="text-sm text-gray-500 mb-3">Latest: v2.4.1</div>
+                            <span class="tag tag-success">Healthy</span>
+                        </div>
+                    </div>
+                    <div class="col-12 md:col-6 lg:col-3">
+                        <div class="d-card" onclick="switchProduct('2')">
+                            <h3 class="mt-0 mb-1">Ops Runner</h3>
+                            <div class="text-sm text-gray-500 mb-3">Latest: v1.0.5</div>
+                            <span class="tag tag-warning">Building</span>
+                        </div>
+                    </div>
+                    <div class="col-12 md:col-6 lg:col-3">
+                        <div class="d-card" onclick="switchProduct('3')">
+                            <h3 class="mt-0 mb-1">Client Portal</h3>
+                            <div class="text-sm text-gray-500 mb-3">Latest: v3.2.0</div>
+                            <span class="tag tag-success">Stable</span>
+                        </div>
+                    </div>
+                     <div class="col-12 md:col-6 lg:col-3">
+                        <div class="d-card" onclick="switchProduct('4')">
+                            <h3 class="mt-0 mb-1">Analytics Engine</h3>
+                            <div class="text-sm text-gray-500 mb-3">Latest: v0.9.0</div>
+                            <span class="tag tag-info">Dev</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="detailView" class="hidden">
+                <div class="flex justify-content-between align-items-center mb-5">
+                    <div>
+                        <div class="text-sm text-gray-500 mb-1 cursor-pointer hover:text-primary" onclick="switchProduct('dashboard')">
+                            <i class="pi pi-arrow-left"></i> Back to Portfolio
+                        </div>
+                        <h1 class="text-3xl font-bold m-0" id="detailTitle">Product Name</h1>
+                        <span class="text-gray-500" id="detailVersion">v0.0.0</span>
+                    </div>
+                    <button class="p-button bg-primary text-white border-none px-3 py-2 border-round font-bold cursor-pointer">
+                        <i class="pi pi-plus mr-2"></i> New Release
+                    </button>
+                </div>
+
+                <div class="flex border-bottom-1 border-gray-300 mb-4">
+                    <div class="p-3 border-bottom-2 border-primary text-primary font-bold cursor-pointer">Release Pipeline</div>
+                    <div class="p-3 text-gray-500 cursor-pointer hover:text-gray-800">Client Matrix</div>
+                    <div class="p-3 text-gray-500 cursor-pointer hover:text-gray-800">Settings</div>
+                </div>
+
+                <div class="bg-white border-round shadow-1 p-0 overflow-hidden">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Version</th>
+                                <th>Type</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="releaseTableBody">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // MOCK DATABASE
+        const db = {
+            '1': { name: 'aeon CRM', version: 'v2.4.1', releases: [
+                { ver: 'v2.4.1', type: 'Patch', date: 'Nov 20', status: 'RELEASED', css: 'success' },
+                { ver: 'v2.5.0-RC', type: 'Minor', date: 'Nov 25', status: 'SUBMITTED', css: 'warning' }
+            ]},
+            '2': { name: 'Ops Runner', version: 'v1.0.5', releases: [
+                { ver: 'v1.0.5', type: 'Patch', date: 'Oct 10', status: 'RELEASED', css: 'success' },
+                { ver: 'v1.1.0-DEV', type: 'Minor', date: 'Today', status: 'DEV', css: 'info' }
+            ]},
+            '3': { name: 'Client Portal', version: 'v3.2.0', releases: [
+                { ver: 'v3.2.0', type: 'Major', date: 'Sep 01', status: 'RELEASED', css: 'success' }
+            ]},
+            '4': { name: 'Analytics Engine', version: 'v0.9.0', releases: [
+                { ver: 'v0.9.0', type: 'Beta', date: 'Nov 27', status: 'DEV', css: 'info' }
+            ]}
+        };
+
+        const dashboardView = document.getElementById('dashboardView');
+        const detailView = document.getElementById('detailView');
+        const productSelect = document.getElementById('productSelect');
+
+        // FUNCTION TO SWITCH VIEWS
+        function switchProduct(id) {
+            // Update Dropdown UI
+            productSelect.value = id;
+
+            if (id === 'dashboard') {
+                // Show Dashboard
+                dashboardView.classList.remove('hidden');
+                detailView.classList.add('hidden');
+            } else {
+                // Show Detail
+                const data = db[id];
+                if (!data) return; // Safety check
+
+                // 1. Update Title and Headers
+                document.getElementById('detailTitle').innerText = data.name;
+                document.getElementById('detailVersion').innerText = `Current Production: ${data.version}`;
+
+                // 2. Generate Table Rows dynamically
+                const tbody = document.getElementById('releaseTableBody');
+                tbody.innerHTML = ''; // Clear old data
+                
+                data.releases.forEach(rel => {
+                    const row = `
+                        <tr>
+                            <td class="font-bold">${rel.ver}</td>
+                            <td>${rel.type}</td>
+                            <td>${rel.date}</td>
+                            <td><span class="tag tag-${rel.css}">${rel.status}</span></td>
+                            <td><i class="pi pi-ellipsis-h text-gray-500 cursor-pointer"></i></td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+
+                // 3. Switch Visibility
+                dashboardView.classList.add('hidden');
+                detailView.classList.remove('hidden');
+            }
+        }
+
+        // Global function to return to dashboard (for the back button)
+        function showDashboard() {
+            switchProduct('dashboard');
+        }
+    </script>
+</body>
+</html>

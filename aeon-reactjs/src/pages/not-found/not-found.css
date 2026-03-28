@@ -1,0 +1,35 @@
+.error-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh; 
+    text-align: center;
+    padding: 2rem; 
+}
+.error-heading {
+    font-size: 3rem; 
+    color: #dc3545; 
+    font-weight: 700;
+    margin-bottom: 1rem; 
+}
+.error-message {
+    font-size: 1.5rem;
+    color: #495057; 
+    margin-bottom: 2rem; 
+    line-height: 1.4;
+}
+.error-link {
+    font-size: 1.125rem;
+    color: #007bff; 
+    text-decoration: none;
+    padding: 0.5rem 1rem;
+    border: 1px solid #007bff;
+    border-radius: 0.25rem;
+    transition: all 0.2s ease;
+}
+
+.error-link:hover {
+    background-color: #007bff;
+    color: white;
+}

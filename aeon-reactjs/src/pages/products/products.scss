@@ -1,0 +1,107 @@
+$color-brand-indigo: #5C6BC0;
+$color-brand-shadow: rgba(92, 107, 192, 0.15); 
+$color-text-dark: #343a40;
+$color-text-card-name: #212529;
+$color-text-muted: #6c757d;
+$color-white: #ffffff;
+$color-border-light: #e9ecef;
+
+$color-badge-success-bg: #d1e7dd;
+$color-badge-success-text: #0f5132;
+$color-badge-warning-bg: #fff3cd;
+$color-badge-warning-text: #856404;
+$color-badge-info-bg: #cff4fc;
+$color-badge-info-text: #055160;
+
+$spacing-default: 1.5rem;
+$card-radius: 12px;
+$card-shadow: rgba(0, 0, 0, 0.05);
+
+
+.portfolio-container {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+
+  .portfolio-header {
+    margin-bottom: 2rem;
+
+    .portfolio-title {
+      font-size: 2rem;
+      font-weight: 800;
+      color: $color-text-dark;
+      margin: 0 0 0.5rem 0;
+    }
+
+    .portfolio-subtitle {
+      color: $color-text-muted;
+      font-size: 1rem;
+    }
+  }
+}
+
+
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: $spacing-default;
+
+  .product-card {
+    background: $color-white;
+    border-radius: $card-radius;
+    border-top: 5px solid $color-brand-indigo; 
+    box-shadow: 0 4px 12px $card-shadow;
+    padding: $spacing-default;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 180px;
+
+    &:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px $color-brand-shadow;
+    }
+
+    .product-name {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: $color-text-card-name;
+      margin: 0 0 0.25rem 0;
+    }
+
+    .product-meta {
+      font-size: 0.9rem;
+      color: $color-text-muted;
+      font-weight: 400;
+      margin-bottom: 1.5rem;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      width: fit-content;
+    }
+
+    &.badge-healthy, &.badge-stable {
+      background-color: $color-badge-success-bg;
+      color: $color-badge-success-text;
+    }
+
+    &.badge-building {
+      background-color: $color-badge-warning-bg;
+      color: $color-badge-warning-text;
+    }
+
+    &.badge-dev {
+      background-color: $color-badge-info-bg;
+      color: $color-badge-info-text;
+    }
+  }
+}
