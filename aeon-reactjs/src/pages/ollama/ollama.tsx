@@ -15,7 +15,7 @@ export const OllamaPage: React.FC = () => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-    const ACTUAL_API_ENDPOINT = 'http://localhost:8080/api/ollama/chat';
+    const ACTUAL_API_ENDPOINT = 'http://localhost:8000/api/v1/rag/ask';
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -48,13 +48,14 @@ export const OllamaPage: React.FC = () => {
             const response = await fetch(ACTUAL_API_ENDPOINT, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt: userMessage, sessionId: 1 }),
+                body: JSON.stringify({ query: userMessage, limit: 10 }),
             });
 
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             const data = await response.json();
-            const aiContent = data.response || "No response received.";
+
+            const aiContent = data.answer || "No response received.";
 
             setMessages(prev => [...prev, {
                 id: Date.now() + 1,
