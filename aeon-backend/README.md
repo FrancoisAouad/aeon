@@ -14,7 +14,7 @@ pnpm install
 
 ### 2. Set up `.env`
 ```env
-DB_URL=postgresql://aeon:yourpassword@localhost:5432/aeon-backend?schema=aeon
+DB_URL=postgresql://aeon:aeon2026@localhost:5432/aeon-backend?schema=aeon
 CACHE_HOST=127.0.0.1
 CACHE_PORT=6379
 LOG_ENABLE_CONSOLE=true
