@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "formatters": {
+    "default": {
+      "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
+      "format": "%(asctime)s %(name)s %(levelname)s %(message)s"
+    }
+  },
+  "handlers": {
+    "default": {
+      "class": "logging.StreamHandler",
+      "formatter": "default",
+      "stream": "ext://sys.stdout"
+    }
+  },
+  "loggers": {
+    "uvicorn.access": {
+      "handlers": ["default"],
+      "level": "INFO",
+      "propagate": false
+    },
+    "uvicorn.error": {
+      "handlers": ["default"],
+      "level": "INFO",
+      "propagate": false
+    },
+    "uvicorn": {
+      "handlers": ["default"],
+      "level": "INFO",
+      "propagate": false
+    },
+    "sqlalchemy.engine": {
+      "handlers": ["default"],
+      "level": "INFO",
+      "propagate": false
+    },
+    "sqlalchemy.pool": {
+      "handlers": ["default"],
+      "level": "INFO",
+      "propagate": false
+    },
+    "app": {
+      "handlers": ["default"],
+      "level": "INFO",
+      "propagate": false
+    },
+    "grpc": {
+      "handlers": ["default"],
+      "level": "WARNING",
+      "propagate": false
+    },
+    "grpc._cython.cygrpc": {
+      "handlers": ["default"],
+      "level": "WARNING",
+      "propagate": false
+    }
+  }
+}
