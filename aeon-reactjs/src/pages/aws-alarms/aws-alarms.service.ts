@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { SOFT_COLORS } from './aws-alarms.config';
 
 export const getColorForAccount = (accountId: string) => {
@@ -8,4 +9,42 @@ export const getColorForAccount = (accountId: string) => {
     colorIndex++;
   }
   return ACCOUNT_COLOR_MAP.get(accountId);
+};
+
+const API_BASE_URL = 'http://localhost:5021/api/v2/alarms';
+
+export const AlarmsService = {
+  /**
+   * @function getAll - Fetches paginated alarms
+   * @param params - Contains page, limit, search, sortBy, sort, and filter
+   */
+  getAll: async (params: any) => {
+    const response = await axios.get(API_BASE_URL, { params });
+    return response.data.result; // Returns { data, meta }
+  },
+
+  getOne: async (id: string) => {
+    const response = await axios.get(`${API_BASE_URL}/${id}`);
+    return response.data.result;
+  },
+
+  create: async (data: any) => {
+    const response = await axios.post(API_BASE_URL, data);
+    return response.data;
+  },
+
+  update: async (id: string, data: any) => {
+    const response = await axios.patch(`${API_BASE_URL}/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id: string) => {
+    const response = await axios.delete(`${API_BASE_URL}/${id}`);
+    return response.data;
+  },
+
+  getHistory: async (id: string) => {
+    const response = await axios.get(`${API_BASE_URL}/${id}/history`);
+    return response.data.result;
+  },
 };
