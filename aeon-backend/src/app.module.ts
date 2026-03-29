@@ -21,6 +21,7 @@ import { GlobalMiddleware } from './global/global.middleware';
 import { InventoriesModule } from './inventories/inventories.module';
 import { ProductsModule } from './products/products.module';
 import { ReleasesModule } from './releases/releases.module';
+import { ClientsModule } from './clients/clients.module';
 
 @Module({
   providers: [AuthService, AuthRepository, UserService, Logger, PrismaService],
@@ -52,6 +53,7 @@ import { ReleasesModule } from './releases/releases.module';
     InventoriesModule,
     ProductsModule,
     ReleasesModule,
+    ClientsModule,
   ],
 })
 export class AppModule implements NestModule {
