@@ -1,0 +1,425 @@
+// ─── Tokens ───────────────────────────────────────────────────────────────────
+$sidebar-w:  60px;          // must match PrimeReact collapsed sidebar width
+$bar-h:      56px;
+
+$c-bg:            #ffffff;
+$c-surface:       #f8fafc;
+$c-border:        #e2e8f0;
+$c-border-hover:  #cbd5e1;
+
+$c-text-primary:  #0f172a;
+$c-text-secondary:#475569;
+$c-text-muted:    #94a3b8;
+
+$c-indigo:        #6366f1;
+$c-indigo-soft:   #eef2ff;
+$c-green:         #10b981;
+$c-green-soft:    #f0fdf4;
+$c-amber:         #f59e0b;
+$c-amber-soft:    #fffbeb;
+$c-red:           #ef4444;
+$c-red-soft:      #fef2f2;
+
+$shadow-dropdown: 0 4px 16px rgba(15, 23, 42, 0.10), 0 2px 4px rgba(15, 23, 42, 0.06);
+$ease:            cubic-bezier(0.16, 1, 0.3, 1);
+
+// ─── Animations ───────────────────────────────────────────────────────────────
+
+@keyframes dd-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to   { background-position:  200% 0; }
+}
+
+// ─── Bar shell ────────────────────────────────────────────────────────────────
+// KEY FIX: position fixed, left = sidebar width so it never overlaps the
+// PrimeReact sidebar. z-index 50 keeps it below PrimeReact's sidebar overlay
+// (which uses z-index 999+) so the slide-out panel always sits on top.
+
+.topbar {
+  position: fixed;
+  top: 0;
+  left: $sidebar-w;   // flush against the collapsed sidebar's right edge
+  right: 0;
+  height: $bar-h;
+  z-index: 50;        // below PrimeReact sidebar overlay (~999)
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 0 24px;
+
+  background: $c-bg;
+  border-bottom: 1px solid $c-border;
+
+  &__left  { display: flex; align-items: center; min-width: 0; }
+  &__right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+  &__title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $c-text-primary;
+    margin: 0;
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+  }
+
+  // Thin vertical divider between bell and avatar
+  &__sep {
+    width: 1px;
+    height: 20px;
+    background: $c-border;
+    margin: 0 6px;
+    flex-shrink: 0;
+  }
+}
+
+// ─── Icon button (bell) ───────────────────────────────────────────────────────
+
+.topbar__icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: $c-text-secondary;
+  cursor: pointer;
+  transition: background 140ms $ease, color 140ms $ease;
+
+  &:hover { background: $c-surface; color: $c-text-primary; }
+
+  &:focus-visible { outline: 2px solid $c-indigo; outline-offset: 2px; }
+}
+
+.topbar__badge {
+  position: absolute;
+  top: 4px; right: 4px;
+  min-width: 16px; height: 16px;
+  padding: 0 4px;
+  background: $c-red;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid $c-bg;
+  pointer-events: none;
+}
+
+// ─── Avatar button ────────────────────────────────────────────────────────────
+
+.topbar__avatar-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 3px;
+  border: 1px solid $c-border;
+  border-radius: 20px;
+  background: $c-bg;
+  cursor: pointer;
+  transition: border-color 140ms $ease, box-shadow 140ms $ease;
+  margin-left: 4px;
+
+  &:hover {
+    border-color: $c-border-hover;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.08);
+  }
+
+  &:focus-visible { outline: 2px solid $c-indigo; outline-offset: 2px; }
+}
+
+.avatar {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+
+  &--initials {
+    display: grid;
+    place-items: center;
+    background: $c-indigo-soft;
+    color: $c-indigo;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  &--skeleton {
+    background: linear-gradient(90deg, $c-surface 25%, $c-border 50%, $c-surface 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+.topbar__chevron {
+  color: $c-text-muted;
+  display: grid;
+  place-items: center;
+}
+
+// ─── Dropdown shared ──────────────────────────────────────────────────────────
+
+.topbar__anchor { position: relative; }
+
+.topbar__dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: $c-bg;
+  border: 1px solid $c-border;
+  border-radius: 10px;
+  box-shadow: $shadow-dropdown;
+  animation: dd-in 170ms $ease both;
+  z-index: 200;        // above page content, below PrimeReact sidebar overlay
+
+  &--notif { width: 350px; }
+  &--user  { width: 290px; }
+}
+
+.dd {
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 15px 10px;
+    border-bottom: 1px solid $c-border;
+  }
+
+  &__title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: $c-text-primary;
+  }
+
+  &__action {
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: $c-indigo;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    &:hover { text-decoration: underline; }
+  }
+
+  &__divider { height: 1px; background: $c-border; }
+
+  &__footer {
+    padding: 9px 15px;
+    border-top: 1px solid $c-border;
+  }
+}
+
+// ─── Notification list ────────────────────────────────────────────────────────
+
+.notif-list {
+  list-style: none;
+  margin: 0; padding: 4px 0;
+  max-height: 320px;
+  overflow-y: auto;
+
+  &__empty {
+    padding: 24px 16px;
+    font-size: 0.8rem;
+    color: $c-text-muted;
+    text-align: center;
+  }
+}
+
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 15px;
+  transition: background 110ms $ease;
+
+  &:hover { background: $c-surface; }
+  &--read { opacity: 0.55; }
+}
+
+.notif-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+
+  &--critical { background: $c-red;    box-shadow: 0 0 0 3px rgba(239,68,68,0.12); }
+  &--warning  { background: $c-amber;  }
+  &--success  { background: $c-green;  }
+  &--info     { background: $c-indigo; }
+}
+
+.notif-item__body { flex: 1; min-width: 0; }
+
+.notif-item__title {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: $c-text-primary;
+  margin: 0 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notif-item__msg {
+  font-size: 0.74rem;
+  color: $c-text-secondary;
+  margin: 0 0 4px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notif-item__time {
+  font-size: 0.69rem;
+  color: $c-text-muted;
+}
+
+// ─── User menu ────────────────────────────────────────────────────────────────
+
+.um-profile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 15px;
+}
+
+.um-avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+
+  &--initials {
+    display: grid;
+    place-items: center;
+    background: $c-indigo-soft;
+    color: $c-indigo;
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+}
+
+.um-info { flex: 1; min-width: 0; }
+
+.um-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: $c-text-primary;
+  margin: 0 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.um-email {
+  font-size: 0.72rem;
+  color: $c-text-muted;
+  margin: 0 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.um-role {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: $c-indigo-soft;
+  color: $c-indigo;
+  font-size: 0.67rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.um-list {
+  list-style: none;
+  margin: 0;
+  padding: 5px 7px;
+}
+
+.um-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 120ms $ease;
+
+  &:hover { background: $c-surface; }
+  &:focus-visible { outline: 2px solid $c-indigo; outline-offset: -2px; }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: $c-surface;
+    border: 1px solid $c-border;
+    color: $c-text-secondary;
+    flex-shrink: 0;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  &__label {
+    font-size: 0.81rem;
+    font-weight: 500;
+    color: $c-text-primary;
+  }
+
+  &__sub {
+    font-size: 0.7rem;
+    color: $c-text-muted;
+  }
+}
+
+.um-footer { padding: 7px 7px 9px; }
+
+.um-logout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: $c-red;
+  font-family: inherit;
+  font-size: 0.81rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms $ease;
+
+  &:hover { background: $c-red-soft; }
+  &:focus-visible { outline: 2px solid $c-red; outline-offset: -2px; }
+}
+
+// ─── Reduced motion ───────────────────────────────────────────────────────────
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar__dropdown,
+  .avatar--skeleton { animation: none !important; transition: none !important; }
+}

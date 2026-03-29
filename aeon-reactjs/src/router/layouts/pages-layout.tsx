@@ -5,7 +5,7 @@ import { TopNavBar } from '../../components/molecules/top-bar/top-bar';
 import './pages-layout.css';
 
 const getTitleFromPath = (pathname: string): string => {
-  if (pathname === '/') return 'Home Dashboard';
+  if (pathname === '/') return '';
   if (pathname === '/inventories') return 'Inventory';
   if (pathname === '/aws-alarms') return 'CloudWatch Alarms';
   if (pathname === '/metrics') return 'System Metrics';
@@ -15,26 +15,36 @@ const getTitleFromPath = (pathname: string): string => {
   if (pathname === '/products') return 'Products';
   if (pathname === '/workflows') return 'Workflows';
   if (pathname === '/composer') return 'Infrastructure Composer';
-
-
   if (pathname.startsWith('/products/')) return 'Product Details';
-  return 'aeon Portal';
+  return 'Aeon Portal';
 };
 
 export const PagesLayout = () => {
   const [selectedPage, setSelectedPage] = useState(0);
   const location = useLocation();
-
   const pageTitle = useMemo(() => getTitleFromPath(location.pathname), [location.pathname]);
 
   return (
-    <div id="screen-container" className="screen-container">
+    // Full-viewport shell — sidebar sits fixed on the left, everything else
+    // flows in the area to the right of it.
+    <div className="layout">
+
+      {/* PrimeReact sidebar — stays fixed at left: 0, width: 60px */}
       <Sidebar onPressItem={setSelectedPage} selectedPage={selectedPage} />
-      <TopNavBar pageTitle={pageTitle} />
-      <div style={{ width: '60px', height: '100vh' }}></div>
-      <main id="screen-content" className="screen-content-with-nav">
-        <Outlet />
-      </main>
+
+      {/* Content column — occupies the space right of the sidebar */}
+      <div className="layout__content">
+
+        {/* TopNavBar is fixed (left: 60px via SCSS) so we need a spacer
+            of the same height to stop page content from sliding under it */}
+        <TopNavBar pageTitle={pageTitle} />
+        <div className="layout__topbar-spacer" aria-hidden="true" />
+
+        <main className="layout__main">
+          <Outlet />
+        </main>
+
+      </div>
     </div>
   );
 };
