@@ -14,6 +14,12 @@
   color: #212529;
 }
 
+/* Fix for SVG alignment inside back-link */
+.back-icon {
+  width: 16px;
+  height: 16px;
+}
+
 .detail-header {
   display: flex;
   justify-content: space-between;
@@ -46,7 +52,6 @@
 .ghost-button:hover {
     color: #5C6BC0;
 }
-
 
 .tabs-container {
   display: flex;
@@ -85,7 +90,6 @@
   border-top-right-radius: 3px;
 }
 
-
 .table-card {
   background: white;
   border-radius: 8px;
@@ -119,6 +123,37 @@
   vertical-align: middle;
 }
 
+/* --- THE FIXES --- */
+
+/* High-contrast version cell */
+.version-cell {
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  font-size: 0.9rem;
+}
+
+/* Subtle type labeling */
+.type-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: #64748b;
+}
+
+/* Breaking change (Major) indicator */
+.text-danger {
+  color: #ef4444 !important;
+}
+
+/* DevOps Mono spacing */
+.font-mono {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  letter-spacing: -0.02em;
+}
+
+/* --- END OF FIXES --- */
+
 .custom-table tr:last-child td {
   border-bottom: none;
 }
@@ -135,6 +170,7 @@
     color: #495057;
 }
 
+/* Badge normalization for production data */
 .badge-released { background-color: #d1e7dd; color: #0f5132; }
 .badge-submitted { background-color: #fff3cd; color: #856404; }
 .badge-dev { background-color: #cff4fc; color: #055160; }
