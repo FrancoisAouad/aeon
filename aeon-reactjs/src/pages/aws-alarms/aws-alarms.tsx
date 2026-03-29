@@ -134,7 +134,7 @@ export const AwsAlarmsPage = () => {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input
               type="text"
-              placeholder="Search..."
+              placeholder="Search components..."
               value={lazyParams.globalFilter}
               onChange={(e) => setLazyParams({ ...lazyParams, globalFilter: e.target.value, page: 1, first: 0 })}
             />
@@ -212,13 +212,23 @@ export const AwsAlarmsPage = () => {
         </div>
       </div>
 
-      {/* --- View Dialog --- */}
+      {/* --- View Dialog (MODERNIZED UI) --- */}
       {viewDialog && selectedAlarm && (
         <div className="m-modal-backdrop">
           <div className="m-modal m-modal-lg">
-            <div className="m-modal-header">
-              <div className="flex-col">
-                <h2>{selectedAlarm.alarmName}</h2>
+
+            {/* 🔴 FIXED: Header with integrated Badges */}
+            <div className="m-modal-header border-b">
+              <div className="flex-col" style={{ gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <h2 style={{ margin: 0 }}>{selectedAlarm.alarmName}</h2>
+                  {/* Badges immediately follow the title */}
+                  <span className={`m-badge m-badge-${selectedAlarm.state === 'ALARM' ? 'danger' : 'success'}`}>
+                    {selectedAlarm.state}
+                  </span>
+                  <span className="m-badge m-badge-neutral">{selectedAlarm.status}</span>
+                  <EnvBadge accountId={selectedAlarm.awsAccountId} />
+                </div>
                 <span className="font-mono text-xs text-subtle">{selectedAlarm.id}</span>
               </div>
               <button className="m-close-btn" onClick={() => setViewDialog(false)}>
@@ -226,51 +236,45 @@ export const AwsAlarmsPage = () => {
               </button>
             </div>
 
-            <div className="m-modal-body">
-              <div className="m-property-grid">
+            {/* Main Specs Grid (Severity Removed) */}
+            <div className="m-modal-body pt-5 pb-5">
+              <div className="m-info-container">
+                <div className="m-info-grid">
 
-                <div className="m-prop-card span-full flex-row-between">
-                  <div>
-                    <span className="m-prop-label">Overall Status</span>
-                    <div className="flex-gap-2 mt-1">
-                      <span className={`m-badge m-badge-${selectedAlarm.state === 'ALARM' ? 'danger' : 'success'}`}>{selectedAlarm.state}</span>
-                      <span className={`m-badge m-badge-${selectedAlarm.severity === 'CRITICAL' ? 'danger' : selectedAlarm.severity === 'WARNING' ? 'warning' : 'info'}`}>{selectedAlarm.severity}</span>
-                      <span className="m-badge m-badge-neutral">{selectedAlarm.status}</span>
-                    </div>
+                  <div className="m-info-item">
+                    <span className="m-info-label">Metric Name</span>
+                    <span className="m-info-value">{selectedAlarm.metricName}</span>
                   </div>
-                  <div className="text-right">
-                    <span className="m-prop-label">Environment</span>
-                    <div className="mt-1"><EnvBadge accountId={selectedAlarm.awsAccountId} /></div>
+
+                  <div className="m-info-item">
+                    <span className="m-info-label">Threshold Condition</span>
+                    <span className="m-info-value font-mono">{selectedAlarm.threshold}</span>
                   </div>
-                </div>
 
-                <div className="m-prop-card">
-                  <span className="m-prop-label">Metric Name</span>
-                  <span className="m-prop-val">{selectedAlarm.metricName}</span>
-                </div>
-                <div className="m-prop-card">
-                  <span className="m-prop-label">Threshold Condition</span>
-                  <span className="m-prop-val font-mono">{selectedAlarm.threshold}</span>
-                </div>
-                <div className="m-prop-card">
-                  <span className="m-prop-label">Client / Tenant</span>
-                  <span className="m-prop-val">{selectedAlarm.clientId}</span>
-                </div>
-                <div className="m-prop-card">
-                  <span className="m-prop-label">Target Instance</span>
-                  <span className="m-prop-val font-mono text-primary">{selectedAlarm.instance}</span>
-                </div>
-                <div className="m-prop-card">
-                  <span className="m-prop-label">Created At</span>
-                  <span className="m-prop-val text-sm">{formatDate(selectedAlarm.createdAt)}</span>
-                </div>
-                <div className="m-prop-card">
-                  <span className="m-prop-label">Last Updated</span>
-                  <span className="m-prop-val text-sm">{formatDate(selectedAlarm.lastUpdated)}</span>
-                </div>
+                  <div className="m-info-item">
+                    <span className="m-info-label">Client / Tenant</span>
+                    <span className="m-info-value">{selectedAlarm.clientId}</span>
+                  </div>
 
+                  <div className="m-info-item">
+                    <span className="m-info-label">Target Instance</span>
+                    <span className="m-info-value font-mono text-primary">{selectedAlarm.instance}</span>
+                  </div>
+
+                  <div className="m-info-item">
+                    <span className="m-info-label">Created At</span>
+                    <span className="m-info-value text-sm">{formatDate(selectedAlarm.createdAt)}</span>
+                  </div>
+
+                  <div className="m-info-item">
+                    <span className="m-info-label">Last Updated</span>
+                    <span className="m-info-value text-sm">{formatDate(selectedAlarm.lastUpdated)}</span>
+                  </div>
+
+                </div>
               </div>
             </div>
+
           </div>
         </div>
       )}
@@ -279,7 +283,7 @@ export const AwsAlarmsPage = () => {
       {deleteDialog && selectedAlarm && (
         <div className="m-modal-backdrop">
           <div className="m-modal m-modal-sm">
-            <div className="m-modal-body text-center">
+            <div className="m-modal-body pt-4 text-center">
               <div className="m-warning-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
               </div>
