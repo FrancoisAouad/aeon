@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { axios } from '../../api/axios';
 import { SOFT_COLORS } from './aws-alarms.config';
 
 export const getColorForAccount = (accountId: string) => {

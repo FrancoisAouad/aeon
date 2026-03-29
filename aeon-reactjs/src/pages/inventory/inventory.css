@@ -1,0 +1,45 @@
+/* --- Form Inputs for Inline Editing --- */
+.m-input, .m-select {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  outline: none;
+  background: var(--m-surface);
+  color: var(--m-text-main);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  font-family: var(--font-sans);
+}
+
+.m-input:focus, .m-select:focus {
+  border-color: var(--m-primary);
+  box-shadow: 0 0 0 2px var(--m-primary-bg);
+}
+
+/* Primary Action Button Additions */
+.m-btn-primary {
+  background: var(--m-primary);
+  color: white;
+}
+.m-btn-primary:hover {
+  background: #4a57a3; /* slightly darker shade of primary */
+  box-shadow: 0 4px 12px rgba(92, 107, 192, 0.2);
+}
+
+/* Native Checkbox styling */
+.m-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--m-primary); /* Automatically styles modern browser checkboxes */
+}
+
+/* Row highlight when selected */
+.m-table tr.selected-row td {
+  background-color: var(--m-primary-bg);
+}
+
+/* Success color for inline save icon */
+.text-success { color: var(--m-green) !important; }
+.text-success:hover { background: var(--m-green-bg) !important; }
