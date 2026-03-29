@@ -1,45 +1,41 @@
 import { Prisma } from '@prisma/client';
-import {
-  PrismaDataUpdateOptions,
-  OrderByOptions,
-  EntityDataList,
-  UpdateEntityData,
-  CreateEntityData,
-  DataOptions,
-  WhereOptions,
-  ListWhereOptions,
-  SelectOptions,
-  PrismaEntity,
-  EntityData,
-  FindManyArgs,
-  FindOneArgs,
-} from './global.types';
 
 /**
- * @class Repository - Abstract class used to generalize behaviour between all repository classes
+ * @class Repository - Generic Abstract class
+ * T = The main Entity (e.g. Product, Alarm)
+ * CreateDTO = The data needed for creation
+ * UpdateDTO = The data needed for updates
  */
-export abstract class Repository {
-  abstract create(data: DataOptions): Promise<PrismaEntity>;
-  abstract findOne(whereOptions: WhereOptions, selectOptions?: SelectOptions): Promise<PrismaEntity>;
-  abstract update(whereOptions: WhereOptions, data: PrismaDataUpdateOptions): Promise<PrismaEntity>;
-  abstract delete(whereOptions: WhereOptions): Promise<PrismaEntity>;
-  abstract findMany(whereOptions: ListWhereOptions, orderByOptions: OrderByOptions, skip: number, take: number): Promise<PrismaEntity[]>;
-  abstract deleteMany(whereOptions: ListWhereOptions): Promise<Prisma.BatchPayload>;
+export abstract class Repository<T = any, CreateDTO = any, UpdateDTO = any> {
+  abstract create(data: CreateDTO): Promise<T>;
+
+  abstract findOne(whereOptions: any, selectOptions?: any): Promise<T | null>;
+
+  abstract update(whereOptions: any, data: UpdateDTO): Promise<T>;
+
+  abstract delete(whereOptions: any): Promise<T>;
+
+  abstract findMany(whereOptions: any, orderByOptions: any, skip: number, take: number): Promise<T[]>;
+
+  abstract deleteMany(whereOptions: any): Promise<Prisma.BatchPayload>;
+
+  // Optional: Add a common count method since most modules use it for pagination
+  abstract count(whereOptions: any): Promise<number>;
 }
 
 /**
- * @class Service - Abstract class used to generalize behaviour between all service classes
+ * @class Service - Generic Abstract class
  */
-export abstract class Service {
-  abstract create(createArgs: CreateEntityData, userId?: string): Promise<any>;
-  abstract findOne(id: string): Promise<EntityData>;
-  abstract update(id: string, updateArgs: UpdateEntityData): Promise<any>;
+export abstract class Service<T = any, CreateDTO = any, UpdateDTO = any> {
+  abstract create(dto: CreateDTO, userId?: string): Promise<any>;
+  abstract findOne(id: string): Promise<T>;
+  abstract update(id: string, dto: UpdateDTO): Promise<any>;
   abstract delete(id: string): Promise<any>;
-  abstract findMany(query: any): Promise<EntityDataList>;
+  abstract findMany(query: any): Promise<{ data: T[]; meta: any }>;
 }
 
 /**
- * @class Controller - Abstract class used to generalize behaviour between all controller classes
+ * @class Controller
  */
 export abstract class Controller {
   abstract findOne(id: string): Promise<any>;

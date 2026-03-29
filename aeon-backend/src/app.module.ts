@@ -19,6 +19,8 @@ import { PrismaService } from './lib/prisma/prisma.service';
 import { LoggerModule } from './global/logger/logger.module';
 import { GlobalMiddleware } from './global/global.middleware';
 import { InventoriesModule } from './inventories/inventories.module';
+import { ProductsModule } from './products/products.module';
+import { ReleasesModule } from './releases/releases.module';
 
 @Module({
   providers: [AuthService, AuthRepository, UserService, Logger, PrismaService],
@@ -48,6 +50,8 @@ import { InventoriesModule } from './inventories/inventories.module';
     HealthModule,
     AlarmsModule,
     InventoriesModule,
+    ProductsModule,
+    ReleasesModule,
   ],
 })
 export class AppModule implements NestModule {

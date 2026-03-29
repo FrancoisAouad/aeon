@@ -78,6 +78,30 @@ model Inventory {
   @@schema("aeon")
 }
 
+model Product {
+  id        String    @id @default(uuid())
+  name      String
+  version   String
+  status    String    
+  releases  Release[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@schema("aeon")
+}
+
+model Release {
+  id        String   @id @default(uuid())
+  version   String
+  type      String   
+  date      String   
+  status    String
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@schema("aeon")
+}
+
 enum AlarmState {
   ALARM
   OK

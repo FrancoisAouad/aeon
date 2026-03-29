@@ -1,0 +1,45 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { ProductsRepository } from './products.repository';
+import { CreateProductDto, UpdateProductDto } from './products.dto';
+import { Query, Success } from '../global/global.interfaces';
+import { handleAggregationOptions } from '../utils/common-utils';
+
+@Injectable()
+export class ProductsService {
+  constructor(private readonly repository: ProductsRepository) {}
+
+  async create(dto: CreateProductDto): Promise<Success> {
+    await this.repository.create(dto);
+    return { success: true };
+  }
+
+  async findMany(query: Query) {
+    const options = handleAggregationOptions(query, {
+      defaultSortKey: 'name',
+      searchFields: ['name', 'version'],
+    });
+
+    const [data, total] = await Promise.all([
+      this.repository.findMany(options.where, options.orderBy, options.skip, options.take),
+      this.repository.count(options.where),
+    ]);
+
+    return { data, meta: { total, page: options.page, limit: options.take } };
+  }
+
+  async findOne(id: string) {
+    const product = await this.repository.findOne({ id });
+    if (!product) throw new NotFoundException('Product not found');
+    return product;
+  }
+
+  async update(id: string, dto: UpdateProductDto): Promise<Success> {
+    await this.repository.update({ id }, dto);
+    return { success: true };
+  }
+
+  async delete(id: string): Promise<Success> {
+    await this.repository.delete({ id });
+    return { success: true };
+  }
+}
