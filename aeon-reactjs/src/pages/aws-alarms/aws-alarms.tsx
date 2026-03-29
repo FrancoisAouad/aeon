@@ -1,23 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Toast } from 'primereact/toast';
 import { AlarmsService } from './aws-alarms.service';
-import { ACCOUNT_NAME_MAP } from './aws-alarms.config';
 import './aws-alarms.css';
+
+// --- Configuration & Maps ---
+export const ACCOUNT_NAME_MAP: Record<string, string> = {
+  '123456789012': 'Production',
+  '987654321098': 'Development',
+  '112233445566': 'Staging',
+  '334455667788': 'SigmaIO-Prod',
+};
+
+export const SOFT_COLORS = [
+  { name: 'Baby Blue', hex: '#A8DDFD', text: '#004A77' },
+  { name: 'Soft Purple', hex: '#D2B9F4', text: '#4A2B7D' },
+  { name: 'Soft Pink', hex: '#FFC8DD', text: '#7D1A43' },
+  { name: 'Soft Teal', hex: '#A0E6C5', text: '#155D3A' },
+];
 
 type SortOrder = 1 | -1;
 
 interface LazyTableState {
-  first: number;
-  rows: number;
-  page: number;
-  sortField: string;
-  sortOrder: SortOrder;
-  globalFilter: string;
-}
-
-interface ToastMessage {
-  type: 'success' | 'error';
-  title: string;
-  message: string;
+  first: number; rows: number; page: number;
+  sortField: string; sortOrder: SortOrder; globalFilter: string;
 }
 
 export const AwsAlarmsPage = () => {
@@ -31,14 +36,10 @@ export const AwsAlarmsPage = () => {
   const [viewDialog, setViewDialog] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState(false);
   const [selectedAlarm, setSelectedAlarm] = useState<any>(null);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const toast = useRef<Toast>(null);
 
   useEffect(() => { loadLazyData(); }, [lazyParams]);
-
-  const showToast = (type: 'success' | 'error', title: string, message: string) => {
-    setToast({ type, title, message });
-    setTimeout(() => setToast(null), 4000);
-  };
 
   const loadLazyData = async () => {
     setLoading(true);
@@ -50,7 +51,7 @@ export const AwsAlarmsPage = () => {
       setAlarms(result.data);
       setTotalRecords(result.meta.total);
     } catch (e) {
-      showToast('error', 'Sync Error', 'Could not connect to Aeon Backend');
+      toast.current?.show({ severity: 'error', summary: 'Connection Failed', detail: 'Unable to sync with infrastructure data.' });
     } finally {
       setLoading(false);
     }
@@ -58,20 +59,16 @@ export const AwsAlarmsPage = () => {
 
   const handleSort = (field: string) => {
     const isAsc = lazyParams.sortField === field && lazyParams.sortOrder === 1;
-    setLazyParams(prev => ({
-      ...prev,
-      sortField: field,
-      sortOrder: isAsc ? -1 : 1
-    }));
+    setLazyParams(prev => ({ ...prev, sortField: field, sortOrder: isAsc ? -1 : 1 }));
   };
 
   const handleOpenView = async (alarm: any) => {
     try {
-      const data = await AlarmsService.getOne(alarm.id);
-      setSelectedAlarm(data);
+      const response = await AlarmsService.getOne(alarm.id);
+      setSelectedAlarm(response.result?.data || response.data || response);
       setViewDialog(true);
     } catch (e) {
-      showToast('error', 'Error', 'Failed to load details');
+      toast.current?.show({ severity: 'error', summary: 'Retrieval Error', detail: 'Failed to load full alarm specifications.' });
     }
   };
 
@@ -79,10 +76,10 @@ export const AwsAlarmsPage = () => {
     try {
       await AlarmsService.delete(selectedAlarm.id);
       setDeleteDialog(false);
-      showToast('success', 'Deleted', 'Alarm decommissioned');
+      toast.current?.show({ severity: 'success', summary: 'Decommissioned', detail: 'Alarm successfully purged from the system.' });
       loadLazyData();
     } catch (e) {
-      showToast('error', 'Error', 'Failed to delete');
+      toast.current?.show({ severity: 'error', summary: 'Deletion Failed', detail: 'An error occurred while attempting to delete.' });
     }
   };
 
@@ -90,102 +87,98 @@ export const AwsAlarmsPage = () => {
     const headers = ['Alarm Name', 'Metric', 'Status', 'Threshold', 'Environment', 'Client', 'Instance ID'];
     const csvRows = alarms.map(a => [
       a.alarmName, a.metricName, a.state, a.threshold,
-      ACCOUNT_NAME_MAP[a.awsAccountId] || 'PRODUCTION', a.clientId, a.instance
+      ACCOUNT_NAME_MAP[a.awsAccountId] || 'Unknown', a.clientId, a.instance
     ].map(val => `"${val}"`).join(','));
 
     const blob = new Blob([[headers.join(','), ...csvRows].join('\n')], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'alarms_export.csv';
+    a.download = 'infrastructure_alarms.csv';
     a.click();
   };
 
   const totalPages = Math.ceil(totalRecords / lazyParams.rows);
 
-  // --- Icons ---
   const SortIcon = ({ field }: { field: string }) => {
-    if (lazyParams.sortField !== field) return <span className="sort-icon inactive">↕</span>;
-    return <span className="sort-icon active">{lazyParams.sortOrder === 1 ? '↑' : '↓'}</span>;
+    if (lazyParams.sortField !== field) return <span className="m-sort-icon inactive">↕</span>;
+    return <span className="m-sort-icon active">{lazyParams.sortOrder === 1 ? '↑' : '↓'}</span>;
+  };
+
+  const EnvBadge = ({ accountId }: { accountId: string }) => {
+    const name = ACCOUNT_NAME_MAP[accountId] || accountId;
+    const colorIndex = accountId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % SOFT_COLORS.length;
+    const color = SOFT_COLORS[colorIndex];
+    return (
+      <span className="m-badge-env" style={{ backgroundColor: color.hex, color: color.text }}>
+        {name}
+      </span>
+    );
+  };
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '—';
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    }).format(new Date(dateStr));
   };
 
   return (
-    <div className="dd-layout">
-      {/* Toast Notification */}
-      {toast && (
-        <div className={`dd-toast dd-toast-${toast.type}`}>
-          <div className="dd-toast-content">
-            <strong>{toast.title}</strong>
-            <span>{toast.message}</span>
-          </div>
-        </div>
-      )}
+    <div className="m-layout">
+      <Toast ref={toast} position="bottom-right" />
 
-      <div className="dd-card">
-        {/* Toolbar */}
-        <div className="dd-toolbar">
-          <div className="dd-search-container">
-            <svg className="dd-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <div className="m-card">
+        {/* --- Header / Toolbar --- */}
+        <div className="m-toolbar">
+          <div className="m-search-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input
               type="text"
-              className="dd-search-input"
-              placeholder="Search instances, clients..."
+              placeholder="Search..."
               value={lazyParams.globalFilter}
               onChange={(e) => setLazyParams({ ...lazyParams, globalFilter: e.target.value, page: 1, first: 0 })}
             />
           </div>
-          <div className="dd-toolbar-actions">
-            <button className="dd-btn dd-btn-secondary" onClick={exportCSV}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              Export
-            </button>
-          </div>
+          <button className="m-btn m-btn-ghost" onClick={exportCSV}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Export CSV
+          </button>
         </div>
 
-        {/* Data Grid */}
-        <div className="dd-table-container">
-          <table className="dd-table">
+        {/* --- Data Grid --- */}
+        <div className="m-table-container">
+          <table className="m-table">
             <thead>
               <tr>
-                <th onClick={() => handleSort('alarmName')}>Alarm Name <SortIcon field="alarmName" /></th>
-                <th onClick={() => handleSort('metricName')}>Metric <SortIcon field="metricName" /></th>
-                <th onClick={() => handleSort('state')}>Status <SortIcon field="state" /></th>
-                <th>Threshold</th>
-                <th>Environment</th>
-                <th onClick={() => handleSort('clientId')}>Client <SortIcon field="clientId" /></th>
-                <th>Instance ID</th>
-                <th className="text-center">Actions</th>
+                <th style={{ width: '35%' }} onClick={() => handleSort('alarmName')}>Alarm Name <SortIcon field="alarmName" /></th>
+                <th style={{ width: '15%' }} onClick={() => handleSort('state')}>State <SortIcon field="state" /></th>
+                <th style={{ width: '15%' }}>Environment</th>
+                <th style={{ width: '25%' }}>Instance ID</th>
+                <th style={{ width: '10%', textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} className="dd-loading-state">Loading infrastructure data...</td></tr>
+                <tr><td colSpan={5} className="m-empty-state">Loading telemetry...</td></tr>
               ) : alarms.length === 0 ? (
-                <tr><td colSpan={8} className="dd-empty-state">No alarms found matching your criteria.</td></tr>
+                <tr><td colSpan={5} className="m-empty-state">No matching alarms found.</td></tr>
               ) : (
                 alarms.map((alarm) => (
                   <tr key={alarm.id}>
-                    <td className="font-semibold text-dark">{alarm.alarmName}</td>
-                    <td className="text-muted">{alarm.metricName}</td>
+                    <td className="font-medium text-main">{alarm.alarmName}</td>
                     <td>
-                      <span className={`dd-badge dd-badge-${alarm.state === 'ALARM' ? 'danger' : 'success'}`}>
+                      <span className={`m-badge m-badge-${alarm.state === 'ALARM' ? 'danger' : 'success'}`}>
                         {alarm.state}
                       </span>
                     </td>
-                    <td className="text-muted">{alarm.threshold}</td>
-                    <td>
-                      <span className="dd-badge dd-badge-env">
-                        {ACCOUNT_NAME_MAP[alarm.awsAccountId] || 'PRODUCTION'}
-                      </span>
-                    </td>
-                    <td className="text-muted">{alarm.clientId}</td>
+                    <td><EnvBadge accountId={alarm.awsAccountId} /></td>
                     <td className="font-mono text-xs">{alarm.instance}</td>
                     <td>
-                      <div className="dd-action-group">
-                        <button className="dd-icon-btn" onClick={() => handleOpenView(alarm)} title="View Specs">
+                      <div className="m-actions">
+                        <button className="m-icon-btn" onClick={() => handleOpenView(alarm)} title="View Detail">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                         </button>
-                        <button className="dd-icon-btn dd-text-danger" onClick={() => { setSelectedAlarm(alarm); setDeleteDialog(true); }} title="Delete">
+                        <button className="m-icon-btn danger" onClick={() => { setSelectedAlarm(alarm); setDeleteDialog(true); }} title="Delete">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                         </button>
                       </div>
@@ -197,96 +190,107 @@ export const AwsAlarmsPage = () => {
           </table>
         </div>
 
-        {/* Pagination */}
-        <div className="dd-pagination">
-          <div className="dd-pagination-info">
-            Showing {Math.min(lazyParams.first + 1, totalRecords)} to {Math.min(lazyParams.first + lazyParams.rows, totalRecords)} of {totalRecords} records
-          </div>
-          <div className="dd-pagination-controls">
+        {/* --- Pagination --- */}
+        <div className="m-pagination">
+          <span className="m-page-info">
+            {totalRecords === 0 ? '0 records' : `${Math.min(lazyParams.first + 1, totalRecords)}–${Math.min(lazyParams.first + lazyParams.rows, totalRecords)} of ${totalRecords}`}
+          </span>
+          <div className="m-page-controls">
             <select
               value={lazyParams.rows}
               onChange={(e) => setLazyParams({ ...lazyParams, rows: Number(e.target.value), page: 1, first: 0 })}
-              className="dd-select"
             >
-              <option value={10}>10 rows</option>
-              <option value={20}>20 rows</option>
-              <option value={50}>50 rows</option>
+              <option value={10}>10 per page</option>
+              <option value={20}>20 per page</option>
+              <option value={50}>50 per page</option>
             </select>
-            <button
-              disabled={lazyParams.page === 1}
-              onClick={() => setLazyParams(p => ({ ...p, page: p.page - 1, first: p.first - p.rows }))}
-              className="dd-btn-page"
-            >
-              Prev
-            </button>
-            <span className="dd-page-current">{lazyParams.page} / {totalPages || 1}</span>
-            <button
-              disabled={lazyParams.page >= totalPages}
-              onClick={() => setLazyParams(p => ({ ...p, page: p.page + 1, first: p.first + p.rows }))}
-              className="dd-btn-page"
-            >
-              Next
-            </button>
+            <div className="m-btn-group">
+              <button disabled={lazyParams.page === 1} onClick={() => setLazyParams(p => ({ ...p, page: p.page - 1, first: p.first - p.rows }))}>Prev</button>
+              <button disabled={lazyParams.page >= totalPages || totalRecords === 0} onClick={() => setLazyParams(p => ({ ...p, page: p.page + 1, first: p.first + p.rows }))}>Next</button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* View Dialog */}
+      {/* --- View Dialog --- */}
       {viewDialog && selectedAlarm && (
-        <div className="dd-modal-overlay">
-          <div className="dd-modal">
-            <div className="dd-modal-header">
-              <h3>Infrastructure Specs</h3>
-              <button className="dd-close-btn" onClick={() => setViewDialog(false)}>&times;</button>
+        <div className="m-modal-backdrop">
+          <div className="m-modal m-modal-lg">
+            <div className="m-modal-header">
+              <div className="flex-col">
+                <h2>{selectedAlarm.alarmName}</h2>
+                <span className="font-mono text-xs text-subtle">{selectedAlarm.id}</span>
+              </div>
+              <button className="m-close-btn" onClick={() => setViewDialog(false)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
             </div>
-            <div className="dd-modal-body">
-              <div className="dd-spec-group">
-                <label>Resource Identifier</label>
-                <div className="dd-spec-value-large">{selectedAlarm.alarmName}</div>
+
+            <div className="m-modal-body">
+              <div className="m-property-grid">
+
+                <div className="m-prop-card span-full flex-row-between">
+                  <div>
+                    <span className="m-prop-label">Overall Status</span>
+                    <div className="flex-gap-2 mt-1">
+                      <span className={`m-badge m-badge-${selectedAlarm.state === 'ALARM' ? 'danger' : 'success'}`}>{selectedAlarm.state}</span>
+                      <span className={`m-badge m-badge-${selectedAlarm.severity === 'CRITICAL' ? 'danger' : selectedAlarm.severity === 'WARNING' ? 'warning' : 'info'}`}>{selectedAlarm.severity}</span>
+                      <span className="m-badge m-badge-neutral">{selectedAlarm.status}</span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="m-prop-label">Environment</span>
+                    <div className="mt-1"><EnvBadge accountId={selectedAlarm.awsAccountId} /></div>
+                  </div>
+                </div>
+
+                <div className="m-prop-card">
+                  <span className="m-prop-label">Metric Name</span>
+                  <span className="m-prop-val">{selectedAlarm.metricName}</span>
+                </div>
+                <div className="m-prop-card">
+                  <span className="m-prop-label">Threshold Condition</span>
+                  <span className="m-prop-val font-mono">{selectedAlarm.threshold}</span>
+                </div>
+                <div className="m-prop-card">
+                  <span className="m-prop-label">Client / Tenant</span>
+                  <span className="m-prop-val">{selectedAlarm.clientId}</span>
+                </div>
+                <div className="m-prop-card">
+                  <span className="m-prop-label">Target Instance</span>
+                  <span className="m-prop-val font-mono text-primary">{selectedAlarm.instance}</span>
+                </div>
+                <div className="m-prop-card">
+                  <span className="m-prop-label">Created At</span>
+                  <span className="m-prop-val text-sm">{formatDate(selectedAlarm.createdAt)}</span>
+                </div>
+                <div className="m-prop-card">
+                  <span className="m-prop-label">Last Updated</span>
+                  <span className="m-prop-val text-sm">{formatDate(selectedAlarm.lastUpdated)}</span>
+                </div>
+
               </div>
-              <div className="dd-spec-grid">
-                <div className="dd-spec-group">
-                  <label>Metric</label>
-                  <div className="dd-spec-value">{selectedAlarm.metricName}</div>
-                </div>
-                <div className="dd-spec-group">
-                  <label>Status</label>
-                  <div><span className={`dd-badge dd-badge-${selectedAlarm.state === 'ALARM' ? 'danger' : 'success'}`}>{selectedAlarm.state}</span></div>
-                </div>
-              </div>
-              <div className="dd-spec-box">
-                <label>Monitoring Target</label>
-                <div className="dd-spec-row">
-                  <span>Condition:</span>
-                  <span className="font-mono">{selectedAlarm.threshold}</span>
-                </div>
-                <div className="dd-spec-row">
-                  <span>Instance ID:</span>
-                  <span className="font-mono text-blue">{selectedAlarm.instance}</span>
-                </div>
-              </div>
-            </div>
-            <div className="dd-modal-footer">
-              <button className="dd-btn dd-btn-secondary" onClick={() => setViewDialog(false)}>Done</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Delete Dialog */}
+      {/* --- Delete Dialog --- */}
       {deleteDialog && selectedAlarm && (
-        <div className="dd-modal-overlay">
-          <div className="dd-modal dd-modal-sm">
-            <div className="dd-modal-body dd-modal-alert">
-              <svg className="dd-alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-              <div>
-                <h3>Confirm Decommission</h3>
-                <p>This will permanently delete the monitoring configuration for <strong>{selectedAlarm.alarmName}</strong>.</p>
+        <div className="m-modal-backdrop">
+          <div className="m-modal m-modal-sm">
+            <div className="m-modal-body text-center">
+              <div className="m-warning-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
               </div>
+              <h3 className="mt-4 mb-2">Delete Component</h3>
+              <p className="text-subtle text-sm line-height-tight">
+                Are you sure you want to permanently delete <strong>{selectedAlarm.alarmName}</strong>? This action cannot be reversed.
+              </p>
             </div>
-            <div className="dd-modal-footer">
-              <button className="dd-btn dd-btn-secondary" onClick={() => setDeleteDialog(false)}>Cancel</button>
-              <button className="dd-btn dd-btn-danger" onClick={executeDelete}>Purge Alarm</button>
+            <div className="m-modal-footer dual-buttons">
+              <button className="m-btn m-btn-ghost w-full" onClick={() => setDeleteDialog(false)}>Cancel</button>
+              <button className="m-btn m-btn-danger w-full" onClick={executeDelete}>Delete Alarm</button>
             </div>
           </div>
         </div>
