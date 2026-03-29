@@ -99,13 +99,16 @@ export class DashboardsService {
     }));
   }
 
-  /**
-   * @function getServiceAvailability - Fetches current availability percentages
-   */
   async getServiceAvailability() {
     const data = await this.prisma.serviceAvailability.groupBy({
       by: ['serviceName'],
       _avg: { availability: true },
+      take: 10,
+      orderBy: {
+        _avg: {
+          availability: 'asc',
+        },
+      },
     });
 
     return data.map((d) => ({

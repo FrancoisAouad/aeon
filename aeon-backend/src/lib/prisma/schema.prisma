@@ -111,7 +111,10 @@ model ServiceAvailability {
   clientId     String
   client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
-  @@index([clientId, periodStart])
+  @@index([clientId, periodStart(sort: Desc)])
+  
+  @@index([serviceName, clientId])
+  
   @@schema("aeon")
 }
 

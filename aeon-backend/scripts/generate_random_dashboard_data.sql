@@ -5,23 +5,27 @@ DECLARE
     env_id TEXT := 'env-core-01-prd';
     
     i INT;
-    -- Counters for the dynamic notice
+    -- Counters
     alarms_count INT := 0;
     resources_count INT := 0;
     incidents_count INT := 0;
+    inventory_count INT := 0;
+    availability_count INT := 0;
     
-    -- Arrays for random selection
+    -- Selection Arrays
     resource_types TEXT[] := ARRAY['ECS', 'RDS', 'Lambda', 'EC2', 'S3', 'DynamoDB', 'EKS', 'Sagemaker'];
     current_type TEXT;
-    
     inc_types TEXT[] := ARRAY['CRITICAL', 'WARNING'];
     current_inc_type TEXT;
-    
     alarm_states TEXT[] := ARRAY['ALARM', 'OK', 'INSUFFICIENT_DATA', 'MAINTENANCE', 'DISABLED'];
     current_state TEXT;
+    service_names TEXT[] := ARRAY['API Gateway', 'Auth Service', 'Database Main', 'External Integrations', 'Queue Service (SQS)', 'Notifications API', 'Data Processing', 'CDN/Cache'];
 BEGIN
-    -- 1. Generate ALARMS
-    FOR i IN 1..1000 LOOP
+    -- 0. 🧹 Optional: Clean start to avoid ID conflicts
+    -- TRUNCATE "aeon"."Incident", "aeon"."Alarm", "aeon"."Inventory", "aeon"."ServiceAvailability", "aeon"."Resource" CASCADE;
+
+    -- 1. Generate ALARMS (1,000 rows)
+    FOR i IN 1..50000 LOOP
         IF i <= 380 THEN current_state := 'OK';
         ELSIF i <= 505 THEN current_state := 'ALARM';
         ELSIF i <= 580 THEN current_state := 'INSUFFICIENT_DATA';
@@ -35,7 +39,7 @@ BEGIN
             "awsAccountId", "clientId", "instance", "status", "severity", "createdAt", "lastUpdated"
         ) VALUES (
             gen_random_uuid(), 
-            'stress-alarm-' || i || '-' || gen_random_uuid(), 
+            'stress-alarm-' || i || '-' || substring(gen_random_uuid()::text, 1, 8), 
             'Metric-' || i, 
             current_state::"aeon"."AlarmState", 
             '> ' || (random() * 100)::int || '%', 
@@ -50,8 +54,8 @@ BEGIN
         alarms_count := alarms_count + 1;
     END LOOP;
 
-    -- 2. Generate RESOURCES
-    FOR i IN 1..2000 LOOP
+    -- 2. Generate RESOURCES (2,000 rows)
+    FOR i IN 1..50000 LOOP
         current_type := resource_types[floor(random() * array_length(resource_types, 1) + 1)];
         
         INSERT INTO "aeon"."Resource" (
@@ -73,8 +77,8 @@ BEGIN
         resources_count := resources_count + 1;
     END LOOP;
 
-    -- 3. Generate INCIDENTS
-    FOR i IN 1..2000 LOOP
+    -- 3. Generate INCIDENTS (2,000 rows)
+    FOR i IN 1..50000 LOOP
         current_inc_type := inc_types[floor(random() * 2 + 1)];
         
         INSERT INTO "aeon"."Incident" (
@@ -95,14 +99,49 @@ BEGIN
         incidents_count := incidents_count + 1;
     END LOOP;
 
+    -- 4. Generate INVENTORY (500 rows)
+    FOR i IN 1..50000 LOOP
+        INSERT INTO "aeon"."Inventory" (
+            "id", "sku", "name", "quantity", "category", "unitPrice", "inventoryStatus", "createdAt", "updatedAt"
+        ) VALUES (
+            gen_random_uuid(),
+            'SKU-' || i || '-' || substring(gen_random_uuid()::text, 1, 4),
+            'Asset-' || i,
+            floor(random() * 50 + 1),
+            (ARRAY['Hardware', 'Software', 'Peripherals'])[floor(random() * 3 + 1)],
+            (random() * 2000 + 50),
+            'In Stock',
+            NOW() - (random() * interval '60 days'),
+            NOW()
+        );
+        inventory_count := inventory_count + 1;
+    END LOOP;
+
+    -- 5. Generate SERVICE AVAILABILITY (100 rows)
+    FOR i IN 1..50000 LOOP
+        INSERT INTO "aeon"."ServiceAvailability" (
+            "id", "serviceName", "availability", "periodStart", "periodEnd", "clientId", "createdAt", "updatedAt"
+        ) VALUES (
+            gen_random_uuid(),
+            service_names[floor(random() * array_length(service_names, 1) + 1)] || ' ' || i,
+            (95 + (random() * 5)),
+            NOW() - interval '30 days',
+            NOW(),
+            client_id,
+            NOW(),
+            NOW()
+        );
+        availability_count := availability_count + 1;
+    END LOOP;
+
     RAISE NOTICE 'Generation Complete:
     - Alarms: % rows
     - Resources: % rows
     - Incidents: % rows
+    - Inventory: % rows
+    - Availability: % rows
     - Total: % rows', 
-    alarms_count, 
-    resources_count, 
-    incidents_count, 
-    (alarms_count + resources_count + incidents_count);
-COMMIT;
+    alarms_count, resources_count, incidents_count, inventory_count, availability_count,
+    (alarms_count + resources_count + incidents_count + inventory_count + availability_count);
+
 END $$;
