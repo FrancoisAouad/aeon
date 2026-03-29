@@ -27,13 +27,14 @@ export interface Filter {
 }
 
 export interface Query {
+  page?: string | number;
+  limit?: string | number;
+  skip?: string | number;
   search?: string;
-  sort?: string;
-  filter?: string;
-  skip?: number;
-  limit?: number;
   sortBy?: string;
-  currentCurrency?: SupportedCurrency;
+  sort?: 'asc' | 'desc' | 'ASC' | 'DESC';
+  filter?: string; // JSON string from frontend
+  currentCurrency?: string;
 }
 
 export interface Success {
