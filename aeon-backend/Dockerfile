@@ -7,7 +7,7 @@ RUN cd /app
 RUN pnpm install
 # RUN prisma generate
 COPY . .
-RUN npx prisma generate
-RUN npx prisma migrate dev
+RUN pnpm exec prisma generate
+RUN pnpm exec prisma migrate dev
 EXPOSE 5021
 CMD ["pnpm", "start"]

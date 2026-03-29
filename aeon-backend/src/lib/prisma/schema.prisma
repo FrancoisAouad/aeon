@@ -10,18 +10,17 @@ datasource db {
 }
 
 model User {
-  id                 String    @id @default(uuid())
-  username           String    @unique
+  id                 String   @id @default(uuid())
+  username           String   @unique
   firstName          String
   lastName           String
-  product            Product[]
   role               String
-  email              String    @unique
+  email              String   @unique
   verified           Boolean
   resetPasswordToken String
   emailToken         String
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   @@schema("aeon")
 }
@@ -34,47 +33,53 @@ model Credential {
   @@schema("aeon")
 }
 
-model Product {
-  id                String            @id @default(uuid())
-  userId            String
-  user              User              @relation(fields: [userId], references: [id])
-  description       String
-  name              String            @unique
-  price             String
-  weight            String
-  currency          Currency
-  image             String            @default("http://firebase/img.png")
-  productCategoryId String?
-  category          ProductCategory[]
+model Alarm {
+  id            String       @id @default(uuid())
+  alarmName     String       @unique
+  metricName    String
+  threshold     String
+  clientId      String       
+  awsAccountId  String       
+  instance      String       
+  state         AlarmState   @default(OK)
+  severity      Severity     @default(WARNING)
+  status        AlarmStatus  @default(Enabled)
+  lastUpdated   DateTime     @default(now()) @updatedAt
+  createdAt     DateTime     @default(now())
+
+  history       AlarmEvent[] 
+
+  @@index([clientId, awsAccountId])
+  @@schema("aeon")
+}
+
+model AlarmEvent {
+  id          String     @id @default(uuid())
+  alarmId     String
+  alarm       Alarm      @relation(fields: [alarmId], references: [id], onDelete: Cascade)
+  fromState   AlarmState
+  toState     AlarmState
+  timestamp   DateTime   @default(now())
 
   @@schema("aeon")
 }
 
-model ProductCategory {
-  id         String   @id @default(uuid())
-  categoryId String
-  productId  String
-  product    Product  @relation(fields: [productId], references: [id])
-  category   Category @relation(fields: [categoryId], references: [id])
-
+enum AlarmState {
+  ALARM
+  OK
+  INSUFFICIENT_DATA
   @@schema("aeon")
 }
 
-model Category {
-  id              String            @id @default(uuid())
-  name            String            @unique
-  description     String
-  productCategory ProductCategory[]
-
+enum Severity {
+  CRITICAL
+  WARNING
+  INFO
   @@schema("aeon")
 }
 
-enum Currency {
-  usd
-  eur
-  yen
-  lbp
-  trl
-
+enum AlarmStatus {
+  Enabled
+  Disabled
   @@schema("aeon")
 }

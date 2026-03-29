@@ -4,7 +4,7 @@ import { DefaultArgs } from '@prisma/client/runtime/library';
 export interface FindUniqueParams {
   whereOptions: Prisma.UserWhereUniqueInput;
   selectOptions?: Prisma.UserSelect<DefaultArgs>;
-  includeOptions?: Prisma.UserInclude<DefaultArgs>;
+  includeOptions?: any;
 }
 
 export interface Credentials {

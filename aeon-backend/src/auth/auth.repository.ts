@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, User } from '@prisma/client';
 import { DefaultArgs } from '@prisma/client/runtime/library';
-import { PrismaUpdateUser, Register, Credentials, User } from './auth.interface';
+import { PrismaUpdateUser, Register, Credentials } from './auth.interface';
 import { Logger } from '../global/logger/logger';
 import { PrismaService } from '../lib/prisma/prisma.service';
 
@@ -14,21 +14,22 @@ export class AuthRepository {
    * @param {Prisma.UserWhereUniqueInput} whereOptions
    * @param {Prisma.UserSelect<DefaultArgs>} selectOptions
    */
-  async findOne(whereOptions: Prisma.UserWhereUniqueInput, selectOptions?: Prisma.UserSelect<DefaultArgs>): Promise<User> {
+  async findOne(whereOptions: Prisma.UserWhereUniqueInput, selectOptions?: Prisma.UserSelect<DefaultArgs>): Promise<User | null> {
     try {
       return await this.prismaService.user.findUnique({ where: whereOptions, select: selectOptions });
     } catch (err) {
       this.logger.error(`Failed to query db for user`, { repository: 'AuthRepository' }, { err });
+      return null;
     }
   }
 
   /**
-   * @function create - Mehtod used to create a single new record
+   * @function create - Method used to create a single new record
    * @param {Register} data
    */
   async create(data: Register): Promise<User> {
     try {
-      return this.prismaService.user.create({ data });
+      return await this.prismaService.user.create({ data });
     } catch (err) {
       this.logger.error(`Failed to create user. username already exists`, { repository: 'AuthRepository' }, { err });
       throw err;
@@ -38,13 +39,13 @@ export class AuthRepository {
   /**
    * @function update - Function that updates user data
    * @param {Prisma.UserWhereUniqueInput} whereOptions
-   * @param {Register} data
+   * @param {PrismaUpdateUser} data
    */
   async update(whereOptions: Prisma.UserWhereUniqueInput, data: PrismaUpdateUser): Promise<User> {
     try {
       return await this.prismaService.user.update({ where: whereOptions, data });
     } catch (err) {
-      this.logger.error(`Failed to create user. username already exists`, { repository: 'AuthRepository' }, { err });
+      this.logger.error(`Failed to update user`, { repository: 'AuthRepository' }, { err });
       throw err;
     }
   }
@@ -53,7 +54,7 @@ export class AuthRepository {
    * @function findMany - Method to return a large list of data
    */
   async findMany(): Promise<User[]> {
-    return this.prismaService.user.findMany();
+    return await this.prismaService.user.findMany();
   }
 
   /**
@@ -74,16 +75,27 @@ export class AuthRepository {
    * @param {string} userId
    */
   public async getPassword(userId: string): Promise<string> {
-    const { password } = await this.prismaService.credential.findUnique({ where: { userId }, select: { password: true } });
-    return password;
+    const record = await this.prismaService.credential.findUnique({
+      where: { userId },
+      select: { password: true },
+    });
+    return record?.password || '';
   }
 
   /**
-   * @function updatePassword - Function to update user password
+   * @function updatePassword - Function to update user password in the Credential table
    * @param {string} userId
    * @param {string} updatedPassword
    */
   public async updatePassword(userId: string, updatedPassword: string): Promise<void> {
-    await this.update({ id: userId }, { password: updatedPassword });
+    try {
+      await this.prismaService.credential.update({
+        where: { userId },
+        data: { password: updatedPassword },
+      });
+    } catch (err) {
+      this.logger.error(`Failed to update password for user ${userId}`, { repository: 'AuthRepository' }, { err });
+      throw err;
+    }
   }
 }

@@ -14,11 +14,10 @@ import { MailModule } from './utils/nodemailer.module';
 import { AuthRepository } from './auth/auth.repository';
 import { PrismaModule } from './lib/prisma/prisma.module';
 import { HealthModule } from './lib/health/health.module';
-import { ProductModule } from './products/products.module';
+import { AlarmsModule } from './alarms/alarms.module';
 import { PrismaService } from './lib/prisma/prisma.service';
 import { LoggerModule } from './global/logger/logger.module';
 import { GlobalMiddleware } from './global/global.middleware';
-import { CategoryModule } from './categories/categories.module';
 
 @Module({
   providers: [AuthService, AuthRepository, UserService, Logger, PrismaService],
@@ -46,8 +45,7 @@ import { CategoryModule } from './categories/categories.module';
     AuthModule,
     MailModule,
     HealthModule,
-    ProductModule,
-    CategoryModule,
+    AlarmsModule,
   ],
 })
 export class AppModule implements NestModule {
