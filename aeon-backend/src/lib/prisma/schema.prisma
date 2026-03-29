@@ -34,32 +34,100 @@ model Credential {
 }
 
 model Alarm {
-  id            String       @id @default(uuid())
-  alarmName     String       @unique
+  id            String      @id @default(uuid())
+  alarmName     String      @unique
   metricName    String
   threshold     String
-  clientId      String       
-  awsAccountId  String       
-  instance      String       
-  state         AlarmState   @default(OK)
-  severity      Severity     @default(WARNING)
-  status        AlarmStatus  @default(Enabled)
-  lastUpdated   DateTime     @default(now()) @updatedAt
-  createdAt     DateTime     @default(now())
+  clientId      String
+  awsAccountId  String
+  instance      String
+  state         AlarmState  @default(OK)
+  severity      Severity    @default(WARNING)
+  status        AlarmStatus @default(Enabled)
+  lastUpdated   DateTime    @default(now()) @updatedAt
+  createdAt     DateTime    @default(now())
 
-  history       AlarmEvent[] 
+  history AlarmEvent[]
 
   @@index([clientId, awsAccountId])
   @@schema("aeon")
 }
 
 model AlarmEvent {
+  id        String     @id @default(uuid())
+  alarmId   String
+  alarm     Alarm      @relation(fields: [alarmId], references: [id], onDelete: Cascade)
+  fromState AlarmState
+  toState   AlarmState
+  timestamp DateTime   @default(now())
+
+  @@schema("aeon")
+}
+
+model Product {
+  id        String    @id @default(uuid())
+  name      String
+  version   String
+  status    String
+  releases  Release[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@schema("aeon")
+}
+
+model Release {
+  id        String  @id @default(uuid())
+  version   String
+  type      String
+  date      String
+  status    String
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@schema("aeon")
+}
+
+model Client {
+  id           String        @id @default(uuid())
+  name         String        @unique
+  environments Environment[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@schema("aeon")
+}
+
+model Environment {
   id          String     @id @default(uuid())
-  alarmId     String
-  alarm       Alarm      @relation(fields: [alarmId], references: [id], onDelete: Cascade)
-  fromState   AlarmState
-  toState     AlarmState
-  timestamp   DateTime   @default(now())
+  name        String
+  type        String
+  release     String?
+  upgradeDate String?
+  region      String
+  clientId    String
+  client      Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  resources   Resource[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@schema("aeon")
+}
+
+model Resource {
+  id            String      @id @default(uuid())
+  serverName    String
+  type          String
+  compute       String?
+  storage       String?
+  ipAddress     String?
+  uptime        String?
+  status        String
+  cost          Float       @default(0.0)
+  metadata      Json?
+  environmentId String
+  environment   Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
 
   @@schema("aeon")
 }
