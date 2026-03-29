@@ -77,7 +77,13 @@ export class DashboardsService {
    * @function getIncidentTrends - Processes weekly trend data for line charts
    */
   async getIncidentTrends() {
+    const twelveWeeksAgo = new Date();
+    twelveWeeksAgo.setDate(twelveWeeksAgo.getDate() - 12 * 7);
+
     const incidents = await this.prisma.incident.findMany({
+      where: {
+        createdAt: { gte: twelveWeeksAgo },
+      },
       select: { createdAt: true, type: true },
       orderBy: { createdAt: 'asc' },
     });
@@ -89,12 +95,14 @@ export class DashboardsService {
 
     for (const inc of incidents) {
       const weekLabel = `Week ${this.getWeekNumber(inc.createdAt)}`;
-      const currentCount = trends[inc.type].get(weekLabel) || 0;
-      trends[inc.type].set(weekLabel, currentCount + 1);
+      if (trends[inc.type]) {
+        const currentCount = trends[inc.type].get(weekLabel) || 0;
+        trends[inc.type].set(weekLabel, currentCount + 1);
+      }
     }
 
     return Object.keys(trends).map((key) => ({
-      id: `${key.charAt(0) + key.slice(1).toLowerCase()} Incidents`,
+      id: `${key.charAt(0).toUpperCase() + key.slice(1).toLowerCase()} Incidents`,
       data: Array.from(trends[key]).map(([x, y]) => ({ x, y })),
     }));
   }

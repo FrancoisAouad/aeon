@@ -95,6 +95,7 @@ model Incident {
 
   @@index([clientId, createdAt])
   @@index([status, createdAt])
+  @@index([createdAt(sort: Desc), type])
   @@schema("aeon")
 }
 
