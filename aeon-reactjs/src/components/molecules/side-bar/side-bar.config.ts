@@ -15,24 +15,24 @@ export const sidebarItems: SidebarItem[] = [
     route: Route.AWS_ALARMS,
     icon: sidebarIcons.aws_alarms,
   },
-  {
-    text: 'Jira Tickets',
-    type: 'navigation',
-    route: Route.JIRA,
-    icon: sidebarIcons.jira,
-  },
+  // {
+  //   text: 'Jira Tickets',
+  //   type: 'navigation',
+  //   route: Route.JIRA,
+  //   icon: sidebarIcons.jira,
+  // },
   {
     text: 'Inventory',
     type: 'navigation',
     route: Route.INVENTORY,
     icon: sidebarIcons.inventory,
   },
-  {
-    text: 'Jenkins Builds',
-    type: 'navigation',
-    route: Route.JENKINS,
-    icon: sidebarIcons.jenkins,
-  },
+  // {
+  //   text: 'Jenkins Builds',
+  //   type: 'navigation',
+  //   route: Route.JENKINS,
+  //   icon: sidebarIcons.jenkins,
+  // },
   {
     text: 'Astora',
     type: 'navigation',

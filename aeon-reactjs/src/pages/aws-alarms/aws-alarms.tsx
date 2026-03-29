@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Toast } from 'primereact/toast';
+import 'react-toastify/dist/ReactToastify.css';
 import { AlarmsService } from './aws-alarms.service';
 import './aws-alarms.css';
+import { EToastType } from '../../global/global.enums';
+import { showToast } from '../../utils/common-utils';
 
 // --- Configuration & Maps ---
 export const ACCOUNT_NAME_MAP: Record<string, string> = {
@@ -51,7 +54,8 @@ export const AwsAlarmsPage = () => {
       setAlarms(result.data);
       setTotalRecords(result.meta.total);
     } catch (e) {
-      toast.current?.show({ severity: 'error', summary: 'Connection Failed', detail: 'Unable to sync with infrastructure data.' });
+      showToast(EToastType.ERROR, 'Connection Failed');
+      // toast.current?.show({ severity: 'error', summary: 'Connection Failed', detail: 'Unable to sync with infrastructure data.' });
     } finally {
       setLoading(false);
     }
@@ -68,7 +72,8 @@ export const AwsAlarmsPage = () => {
       setSelectedAlarm(response.result?.data || response.data || response);
       setViewDialog(true);
     } catch (e) {
-      toast.current?.show({ severity: 'error', summary: 'Retrieval Error', detail: 'Failed to load full alarm specifications.' });
+      showToast(EToastType.ERROR, 'Failed to load full alarm specifications.');
+      // toast.current?.show({ severity: 'error', summary: 'Retrieval Error', detail: 'Failed to load full alarm specifications.' });
     }
   };
 
@@ -76,10 +81,12 @@ export const AwsAlarmsPage = () => {
     try {
       await AlarmsService.delete(selectedAlarm.id);
       setDeleteDialog(false);
-      toast.current?.show({ severity: 'success', summary: 'Decommissioned', detail: 'Alarm successfully purged from the system.' });
+
+      showToast(EToastType.SUCCESS, 'Alarm successfully deleted.');
+      // toast.current?.show({ severity: 'success', summary: 'Decommissioned', detail: 'Alarm successfully purged from the system.' });
       loadLazyData();
     } catch (e) {
-      toast.current?.show({ severity: 'error', summary: 'Deletion Failed', detail: 'An error occurred while attempting to delete.' });
+      showToast(EToastType.ERROR, 'An error occurred while attempting to delete.');
     }
   };
 
@@ -134,7 +141,7 @@ export const AwsAlarmsPage = () => {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input
               type="text"
-              placeholder="Search components..."
+              placeholder="Search..."
               value={lazyParams.globalFilter}
               onChange={(e) => setLazyParams({ ...lazyParams, globalFilter: e.target.value, page: 1, first: 0 })}
             />

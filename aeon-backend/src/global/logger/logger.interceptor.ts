@@ -43,12 +43,12 @@ export class LoggerInterceptor implements NestInterceptor {
   private handleLogMessage = (loggingOptions: LogMessageOptions) => {
     const { responseTime, body, error } = loggingOptions;
     const isError = Boolean(error);
-    let logMessage = isError
+    const logMessage = isError
       ? `Error occurred while processing request. Threw an exception after ${responseTime}ms.`
       : `Executed response within ${responseTime}ms.`;
-    if (body && Object.keys(body)?.length > 0) {
-      logMessage += ` Request body: ${JSON.stringify(body)}`;
-    }
+    // if (body && Object.keys(body)?.length > 0) {
+    //   logMessage += ` Request body: ${JSON.stringify(body)}`;
+    // }
     return logMessage;
   };
 }

@@ -49,12 +49,12 @@ export const AppRouter = () => {
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/:id" element={<ProductDetail />} />
             {/* 4. Other Sidebar Items */}
-            <Route path="/jira" element={<JiraPage />} />
-            <Route path="/jenkins" element={<JenkinsPage />} />
+            {/* <Route path="/jira" element={<JiraPage />} /> */}
+            {/* <Route path="/jenkins" element={<JenkinsPage />} /> */}
             <Route path="/astora" element={<OllamaPage />} />
             <Route path="/workflows" element={<WorkflowsPage />} />
             <Route path="/workflows/integrations" element={<WorkflowsIntegration />} />
-            <Route path="/composer" element={<InfrastructureComposerPage />} />
+            {/* <Route path="/composer" element={<InfrastructureComposerPage />} /> */}
           </Route>
         </Route>
 

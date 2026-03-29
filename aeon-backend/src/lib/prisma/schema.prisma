@@ -64,6 +64,20 @@ model AlarmEvent {
   @@schema("aeon")
 }
 
+model Inventory {
+  id              String   @id @default(uuid())
+  sku             String   @unique
+  name            String
+  quantity        Int
+  category        String
+  unitPrice       Float
+  inventoryStatus String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@schema("aeon")
+}
+
 enum AlarmState {
   ALARM
   OK

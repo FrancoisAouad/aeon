@@ -17,7 +17,7 @@ export interface AlarmData {
 }
 
 export interface InventoryItem {
-  _id: string;
+  id: string;
   sku: string;
   name: string;
   quantity: number;
