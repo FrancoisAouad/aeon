@@ -9,6 +9,7 @@ datasource db {
   schemas  = ["aeon"]
 }
 
+/// Represents an authenticated system user or administrator within the Aeon ecosystem.
 model User {
   id                 String   @id @default(uuid())
   username           String   @unique
@@ -25,6 +26,7 @@ model User {
   @@schema("aeon")
 }
 
+/// Secure credential storage mapped 1:1 with the User model.
 model Credential {
   id       String @id @default(uuid())
   userId   String @unique
@@ -33,26 +35,31 @@ model Credential {
   @@schema("aeon")
 }
 
+/// Cloud infrastructure alarms monitoring specific metrics and thresholds.
 model Alarm {
-  id            String      @id @default(uuid())
-  alarmName     String      @unique
-  metricName    String
-  threshold     String
-  clientId      String
-  awsAccountId  String
-  instance      String
-  state         AlarmState  @default(OK)
-  severity      Severity    @default(WARNING)
-  status        AlarmStatus @default(Enabled)
-  lastUpdated   DateTime    @default(now()) @updatedAt
-  createdAt     DateTime    @default(now())
+  id           String      @id @default(uuid())
+  alarmName    String      @unique
+  metricName   String
+  threshold    String
+  awsAccountId String
+  instance     String
+  state        AlarmState  @default(OK)
+  severity     Severity    @default(WARNING)
+  status       AlarmStatus @default(Enabled)
+  lastUpdated  DateTime    @default(now()) @updatedAt
+  createdAt    DateTime    @default(now())
+  
+  clientId     String
+  client       Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
-  history AlarmEvent[]
+  history      AlarmEvent[]
+  incidents    Incident[]
 
   @@index([clientId, awsAccountId])
   @@schema("aeon")
 }
 
+/// Immutable ledger of state changes for a specific Alarm.
 model AlarmEvent {
   id        String     @id @default(uuid())
   alarmId   String
@@ -64,40 +71,92 @@ model AlarmEvent {
   @@schema("aeon")
 }
 
+/// Aggregated system events or outages requiring manual or automated resolution.
+model Incident {
+  id            String         @id @default(uuid())
+  title         String
+  description   String?
+  severity      Severity       @default(WARNING)
+  status        IncidentStatus @default(OPEN)
+  type          IncidentType   @default(WARNING)
+  
+  clientId      String
+  client        Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  environmentId String?
+  environment   Environment?   @relation(fields: [environmentId], references: [id], onDelete: SetNull)
+
+  alarmId       String?
+  alarm         Alarm?         @relation(fields: [alarmId], references: [id], onDelete: SetNull)
+
+  resolvedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([clientId, createdAt])
+  @@index([status, createdAt])
+  @@schema("aeon")
+}
+
+/// Periodic snapshots of uptime and availability KPIs for specific services.
+model ServiceAvailability {
+  id           String   @id @default(uuid())
+  serviceName  String
+  availability Float
+  periodStart  DateTime
+  periodEnd    DateTime
+  createdAt    DateTime @default(now())
+
+  clientId     String
+  client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, periodStart])
+  @@schema("aeon")
+}
+
+/// Centralized registry of Aeon infrastructure products and assets.
 model Product {
-  id        String    @id @default(uuid())
-  name      String
-  version   String
-  status    String
-  releases  Release[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-
-  @@schema("aeon")
-}
-
-model Release {
-  id        String  @id @default(uuid())
-  version   String
-  type      String
-  date      String
-  status    String
-  productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@schema("aeon")
-}
-
-model Client {
   id           String        @id @default(uuid())
-  name         String        @unique
-  environments Environment[]
+  name         String
+  version      String
+  status       String
+  releases     Release[]
+  environments Environment[] 
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
   @@schema("aeon")
 }
 
+/// Version control ledger tracking deployments and updates for Products.
+model Release {
+  id        String  @id @default(uuid())
+  version   String
+  type      String
+  date      String
+  status    String
+  
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@schema("aeon")
+}
+
+/// Aggregate root representing a distinct tenant, customer, or business unit.
+model Client {
+  id                    String                @id @default(uuid())
+  name                  String                @unique
+  environments          Environment[]
+  alarms                Alarm[]
+  incidents             Incident[]
+  serviceAvailabilities ServiceAvailability[]
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  @@schema("aeon")
+}
+
+/// Logical grouping of infrastructure resources (e.g., Production, UAT) assigned to a Client.
 model Environment {
   id          String     @id @default(uuid())
   name        String
@@ -105,15 +164,22 @@ model Environment {
   release     String?
   upgradeDate String?
   region      String
+  
   clientId    String
   client      Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  productId   String?
+  product     Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+
   resources   Resource[]
+  incidents   Incident[]
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
   @@schema("aeon")
 }
 
+/// Physical or virtual cloud compute nodes, databases, and network appliances.
 model Resource {
   id            String      @id @default(uuid())
   serverName    String
@@ -124,7 +190,9 @@ model Resource {
   uptime        String?
   status        String
   cost          Float       @default(0.0)
+  taskCount     Int         @default(0)
   metadata      Json?
+  
   environmentId String
   environment   Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
   createdAt     DateTime    @default(now())
@@ -132,6 +200,7 @@ model Resource {
   @@schema("aeon")
 }
 
+/// Logistics and physical hardware inventory tracking.
 model Inventory {
   id              String   @id @default(uuid())
   sku             String   @unique
@@ -146,22 +215,48 @@ model Inventory {
   @@schema("aeon")
 }
 
+/// Represents the health state of a monitored cloud metric.
 enum AlarmState {
   ALARM
   OK
   INSUFFICIENT_DATA
+  MAINTENANCE
+  DISABLED
+
   @@schema("aeon")
 }
 
+/// Standardized priority levels for events, incidents, and alarms.
 enum Severity {
   CRITICAL
   WARNING
   INFO
+
   @@schema("aeon")
 }
 
+/// Toggle state for active monitoring daemons.
 enum AlarmStatus {
   Enabled
   Disabled
+
+  @@schema("aeon")
+}
+
+/// Lifecycle tracking for active system disruptions.
+enum IncidentStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  CLOSED
+
+  @@schema("aeon")
+}
+
+/// Categorization of system disruption severity.
+enum IncidentType {
+  CRITICAL
+  WARNING
+
   @@schema("aeon")
 }

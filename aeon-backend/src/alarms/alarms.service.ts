@@ -12,14 +12,21 @@ export class AlarmsService {
   constructor(private readonly logger: Logger, private readonly alarmsRepository: AlarmsRepository) {}
 
   /**
-   * @function create - Initializes a new infrastructure alarm
+   * @function create - Initializes a new infrastructure alarm and links it to a Client
    */
   public async create(body: AlarmInterface): Promise<Success> {
     try {
+      // Destructure clientId to use Prisma's nested relational syntax
+      const { clientId, ...restOfBody } = body;
+
       await this.alarmsRepository.create({
-        ...body,
+        ...restOfBody,
         alarmName: body.alarmName.trim(),
+        client: {
+          connect: { id: clientId },
+        },
       });
+
       return { success: true };
     } catch (err) {
       this.logger.error(`Create Error`, { service: 'AlarmsService' }, { err });
@@ -37,6 +44,7 @@ export class AlarmsService {
 
       const updated = await this.alarmsRepository.update({ id }, body);
 
+      // Log to history table if the state has changed
       if (body.state && body.state !== current.state) {
         await this.alarmsRepository.createEvent({
           alarmId: id,
