@@ -1,5 +1,6 @@
-import { IsString, MaxLength, IsEnum, IsOptional } from 'class-validator';
+import { IsString, MaxLength, IsEnum, IsOptional, IsNumberString } from 'class-validator';
 import { AlarmState, Severity, AlarmStatus } from '@prisma/client';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateAlarmDto {
   @IsString()
@@ -38,4 +39,36 @@ export class UpdateAlarmDto {
   @IsString()
   @IsOptional()
   threshold: string;
+}
+
+export class PaginationQueryDto {
+  @ApiPropertyOptional({ description: 'Page number', example: 1 })
+  @IsOptional()
+  @IsNumberString()
+  page?: string;
+
+  @ApiPropertyOptional({ description: 'Number of records per page', example: 10 })
+  @IsOptional()
+  @IsNumberString()
+  limit?: string;
+
+  @ApiPropertyOptional({ description: 'Search term for alarm name, client, or instance' })
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @ApiPropertyOptional({ description: 'Field to sort by', example: 'createdAt' })
+  @IsOptional()
+  @IsString()
+  sortBy?: string;
+
+  @ApiPropertyOptional({ description: 'Sort direction', enum: ['asc', 'desc'], example: 'desc' })
+  @IsOptional()
+  @IsString()
+  sort?: 'asc' | 'desc';
+
+  @ApiPropertyOptional({ description: 'JSON string for advanced filtering', example: '{"severity": "CRITICAL"}' })
+  @IsOptional()
+  @IsString()
+  filter?: string;
 }
