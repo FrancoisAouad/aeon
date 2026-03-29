@@ -1,5 +1,7 @@
-import React, { useState, useCallback, memo } from 'react';
+/* eslint-disable prettier/prettier */
+import React, { useState, useCallback, memo, useEffect } from 'react';
 import './home.scss';
+import { HomeService } from './home.service';
 import {
   AlarmPieChart,
   ServiceAvailabilityBar,
@@ -12,20 +14,12 @@ import {
 interface KpiConfig {
   id: string;
   label: string;
-  value: string;
+  value: string | number;
   sub: string;
   trend: 'up' | 'down' | 'flat';
   trendValue: string;
   accent: 'indigo' | 'amber' | 'green' | 'red';
 }
-
-// ─── Static data ──────────────────────────────────────────────────────────────
-const KPI_DATA: KpiConfig[] = [
-  { id: 'alarms', label: 'Total Alarms', value: '2,450', sub: 'Active monitoring streams', trend: 'up', trendValue: '+3.2%', accent: 'indigo' },
-  { id: 'incidents', label: 'Open Incidents', value: '14', sub: 'Require immediate action', trend: 'down', trendValue: '-18%', accent: 'red' },
-  { id: 'uptime', label: 'Avg Uptime', value: '99.94%', sub: 'Last 30 days', trend: 'flat', trendValue: '±0.01%', accent: 'green' },
-  { id: 'cost', label: 'Cloud Spend', value: '$84.2K', sub: 'Month to date', trend: 'up', trendValue: '+7.1%', accent: 'amber' },
-];
 
 const TIME_RANGES = ['1H', '6H', '24H', '7D', '30D'] as const;
 type TimeRange = (typeof TIME_RANGES)[number];
@@ -76,7 +70,6 @@ const ChartCard = memo<ChartCardProps>(({
       </div>
       {badge && <span className={`badge badge--${badge.type}`}>{badge.label}</span>}
     </div>
-    {/* Fixed height container — critical for Nivo to render */}
     <div className="chart-card__body" style={{ height: chartHeight }}>
       {children}
     </div>
@@ -86,7 +79,42 @@ const ChartCard = memo<ChartCardProps>(({
 // ─── Home Page ────────────────────────────────────────────────────────────────
 export const HomePage: React.FC = () => {
   const [activeRange, setActiveRange] = useState<TimeRange>('24H');
+  const [data, setData] = useState<any>({
+    stats: { activeIncidents: 0, totalResources: 0, criticalAlarms: 0, inventoryValue: 0 },
+    alarms: [], usage: [], trends: [], availability: [], volume: []
+  });
+
+  useEffect(() => {
+    const fetchAll = async () => {
+      try {
+        // Pass 'activeRange' as the argument to every method
+        const [stats, alarms, usage, trends, availability, volume] = await Promise.all([
+          HomeService.getStats(activeRange),
+          HomeService.getAlarms(activeRange),
+          HomeService.getUsage(activeRange),
+          HomeService.getTrends(activeRange),
+          HomeService.getAvailability(activeRange),
+          HomeService.getVolume(activeRange)
+        ]);
+
+        setData({ stats, alarms, usage, trends, availability, volume });
+      } catch (error) {
+        console.error("Dashboard Refresh Error:", error);
+      }
+    };
+
+    fetchAll();
+  }, [activeRange]);
+
   const handleRange = useCallback((r: TimeRange) => setActiveRange(r), []);
+
+  // Map dynamic backend data to KPI Configs
+  const dynamicKpis: KpiConfig[] = [
+    { id: 'alarms', label: 'Total Alarms', value: data.stats.criticalAlarms.toLocaleString(), sub: 'Active monitoring streams', trend: 'up', trendValue: '+3.2%', accent: 'indigo' },
+    { id: 'incidents', label: 'Open Incidents', value: data.stats.activeIncidents, sub: 'Require immediate action', trend: 'down', trendValue: '-18%', accent: 'red' },
+    { id: 'uptime', label: 'Total Resources', value: data.stats.totalResources.toLocaleString(), sub: 'Infrastructure count', trend: 'flat', trendValue: 'Stable', accent: 'green' },
+    { id: 'cost', label: 'Inventory Value', value: `$${(data.stats.inventoryValue / 1000).toFixed(1)}K`, sub: 'Asset valuation', trend: 'up', trendValue: '+7.1%', accent: 'amber' },
+  ];
 
   return (
     <div className="home-page">
@@ -113,7 +141,7 @@ export const HomePage: React.FC = () => {
 
       {/* ── KPI Row ── */}
       <section className="kpi-row" aria-label="Key metrics">
-        {KPI_DATA.map((k, i) => <KpiCard key={k.id} {...k} index={i} />)}
+        {dynamicKpis.map((k, i) => <KpiCard key={k.id} {...k} index={i} />)}
       </section>
 
       {/* ── Charts Grid ── */}
@@ -128,18 +156,18 @@ export const HomePage: React.FC = () => {
           chartHeight={260}
           index={0}
         >
-          <AlarmPieChart />
+          <AlarmPieChart data={data.alarms} />
         </ChartCard>
 
         <ChartCard
           title="Service Availability"
           subtitle="SLA compliance — last 30 days"
-          badge={{ label: '4 services', type: 'info' }}
+          badge={{ label: `${data.availability.length} services`, type: 'info' }}
           colSpan={2}
           chartHeight={260}
           index={1}
         >
-          <ServiceAvailabilityBar />
+          <ServiceAvailabilityBar data={data.availability} />
         </ChartCard>
 
         {/* Row 2: Trend (1 col) + Volume (1 col) + Resource (1 col) */}
@@ -151,7 +179,7 @@ export const HomePage: React.FC = () => {
           chartHeight={240}
           index={2}
         >
-          <ThroughputLineChart />
+          <ThroughputLineChart data={data.trends} />
         </ChartCard>
 
         <ChartCard
@@ -161,7 +189,7 @@ export const HomePage: React.FC = () => {
           chartHeight={240}
           index={3}
         >
-          <IncidentVolumeChart />
+          <IncidentVolumeChart data={data.volume} />
         </ChartCard>
 
         <ChartCard
@@ -171,7 +199,7 @@ export const HomePage: React.FC = () => {
           chartHeight={240}
           index={4}
         >
-          <ResourceBarChart />
+          <ResourceBarChart data={data.usage} />
         </ChartCard>
 
       </section>

@@ -95,6 +95,7 @@ model Incident {
 
   @@index([clientId, createdAt])
   @@index([status, createdAt])
+  @@index([createdAt(sort: Desc), type])
   @@schema("aeon")
 }
 
@@ -105,12 +106,16 @@ model ServiceAvailability {
   availability Float
   periodStart  DateTime
   periodEnd    DateTime
-  createdAt    DateTime @default(now())
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   clientId     String
   client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
-  @@index([clientId, periodStart])
+  @@index([clientId, periodStart(sort: Desc)])
+  
+  @@index([serviceName, clientId])
+  
   @@schema("aeon")
 }
 

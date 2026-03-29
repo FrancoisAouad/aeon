@@ -22,6 +22,7 @@ import { InventoriesModule } from './inventories/inventories.module';
 import { ProductsModule } from './products/products.module';
 import { ReleasesModule } from './releases/releases.module';
 import { ClientsModule } from './clients/clients.module';
+import { DashboardsModule } from './dashboards/dashboards.module';
 
 @Module({
   providers: [AuthService, AuthRepository, UserService, Logger, PrismaService],
@@ -54,6 +55,7 @@ import { ClientsModule } from './clients/clients.module';
     ProductsModule,
     ReleasesModule,
     ClientsModule,
+    DashboardsModule,
   ],
 })
 export class AppModule implements NestModule {
