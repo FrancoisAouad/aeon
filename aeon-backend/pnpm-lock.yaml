@@ -11,7 +11,7 @@ specifiers:
   '@nestjs/passport': ^10.0.0
   '@nestjs/platform-express': ^10.2.1
   '@nestjs/schematics': ^9.0.0
-  '@nestjs/swagger': ^6.2.1
+  '@nestjs/swagger': ^6.3.0
   '@nestjs/testing': ^9.0.0
   '@opentelemetry/auto-instrumentations-node': ^0.72.0
   '@opentelemetry/exporter-metrics-otlp-http': ^0.214.0

@@ -5,6 +5,7 @@ import { AppModule } from './app.module';
 import { Logger } from './global/logger/logger';
 import { initPrometheus, initMiddleware } from './main-utils';
 import { HttpExceptionFilter } from './global/exceptions/exceptions-filter';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 
 class App {
   public static async bootstrap() {
@@ -16,6 +17,15 @@ class App {
     app.useGlobalFilters(new HttpExceptionFilter());
     // TODO: google auth callback only works without versioning
     app.setGlobalPrefix('api/v2');
+
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Aeon Monitoring API')
+      .setDescription('Core API for monitoring infrastructure alarms and event history.')
+      .setVersion('2.0')
+      .build();
+
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/v2/docs', app, document);
     /* Initialize Prometheus server */
     initPrometheus(logger);
 

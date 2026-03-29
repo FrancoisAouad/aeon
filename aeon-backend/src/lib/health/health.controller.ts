@@ -8,13 +8,13 @@ import { GlobalInterceptor } from '../../global/global.interceptor';
 
 @ApiTags('Health')
 @Controller('health')
-@UseGuards(RoleGuard)
+// @UseGuards(RoleGuard)
 @UseInterceptors(GlobalInterceptor)
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
   @Get()
-  @Roles(Role.SUPER_ADMIN)
+  // @Roles(Role.SUPER_ADMIN)
   async getHealth() {
     return this.healthService.getHealth();
   }
