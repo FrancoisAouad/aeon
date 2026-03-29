@@ -5,6 +5,7 @@ import { ProductService } from '../products/products.service';
 import { Product } from '../../global/global.interfaces';
 import { EToastType } from '../../global/global.enums';
 import { showToast } from '../../utils/common-utils';
+import { ClientMatrix } from '../client-matrix/client-matrix';
 import './products-details.css';
 
 export const ProductDetail: React.FC = () => {
@@ -21,12 +22,8 @@ export const ProductDetail: React.FC = () => {
     const fetchProductDetails = async (productId: string) => {
         setLoading(true);
         try {
-            /** * Based on your latest API feedback:
-             * getOne returns the raw product object directly: { id, name, releases, ... }
-             */
             const result = await ProductService.getOne(productId);
 
-            // Check if it's the raw object (has an ID) or wrapped in .data
             if (result && result.id) {
                 setProduct(result);
             } else if (result && result.data) {
@@ -105,7 +102,6 @@ export const ProductDetail: React.FC = () => {
                         </thead>
                         <tbody>
                             {product.releases && product.releases.length > 0 ? (
-                                // Numeric sort ensures v10.0.0 is above v2.0.0
                                 [...product.releases]
                                     .sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }))
                                     .map((rel: any) => (
@@ -132,6 +128,12 @@ export const ProductDetail: React.FC = () => {
                             )}
                         </tbody>
                     </table>
+                </div>
+            )}
+
+            {activeTab === 'clients' && (
+                <div className="mt-4">
+                    <ClientMatrix />
                 </div>
             )}
 
