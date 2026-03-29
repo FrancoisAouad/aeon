@@ -1,8 +1,8 @@
 /* eslint-disable prettier/prettier */
-import { Controller, Get, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Query, UseInterceptors } from '@nestjs/common';
 import { DashboardsService } from './dashboards.service';
 import { GlobalInterceptor } from '../global/global.interceptor';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 
 @ApiTags('Home Dashboard')
 @Controller('dashboards')
@@ -12,37 +12,43 @@ export class DashboardsController {
 
   @Get('stats')
   @ApiOperation({ summary: 'Main KPI card counters' })
-  async getStats() {
-    return await this.dashboardService.getKpis();
+  @ApiQuery({ name: 'range', required: false, example: '24H' })
+  async getStats(@Query('range') range = '24H') {
+    return await this.dashboardService.getKpis(range);
   }
 
   @Get('alarms-dist')
   @ApiOperation({ summary: 'Alarm Distribution Pie Chart data' })
-  async getAlarms() {
-    return await this.dashboardService.getAlarmDistribution();
+  @ApiQuery({ name: 'range', required: false, example: '24H' })
+  async getAlarms(@Query('range') range = '24H') {
+    return await this.dashboardService.getAlarmDistribution(range);
   }
 
   @Get('resource-usage')
   @ApiOperation({ summary: 'Resource and Cost Bar Chart data' })
-  async getUsage() {
-    return await this.dashboardService.getResourceUsage();
+  @ApiQuery({ name: 'range', required: false, example: '24H' })
+  async getUsage(@Query('range') range = '24H') {
+    return await this.dashboardService.getResourceUsage(range);
   }
 
   @Get('incident-trends')
   @ApiOperation({ summary: 'Weekly Incident Line Chart data' })
-  async getTrends() {
-    return await this.dashboardService.getIncidentTrends();
+  @ApiQuery({ name: 'range', required: false, example: '24H' })
+  async getTrends(@Query('range') range = '24H') {
+    return await this.dashboardService.getIncidentTrends(range);
   }
 
   @Get('availability')
   @ApiOperation({ summary: 'Service Availability Bar Chart data' })
-  async getAvailability() {
-    return await this.dashboardService.getServiceAvailability();
+  @ApiQuery({ name: 'range', required: false, example: '24H' })
+  async getAvailability(@Query('range') range = '24H') {
+    return await this.dashboardService.getServiceAvailability(range);
   }
 
   @Get('daily-volume')
   @ApiOperation({ summary: 'Daily Incident Volume data' })
-  async getDailyVolume() {
-    return await this.dashboardService.getDailyVolume();
+  @ApiQuery({ name: 'range', required: false, example: '24H' })
+  async getDailyVolume(@Query('range') range = '24H') {
+    return await this.dashboardService.getDailyVolume(range);
   }
 }

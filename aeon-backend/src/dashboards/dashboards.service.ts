@@ -7,20 +7,56 @@ export class DashboardsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * @function getKpis - Fetches top-level counter metrics
+   * Helper to convert UI range strings into Date objects
    */
-  async getKpis() {
+  private getStartDate(range: string): Date {
+    const now = new Date();
+    switch (range) {
+      case '1H':
+        now.setHours(now.getHours() - 1);
+        break;
+      case '6H':
+        now.setHours(now.getHours() - 6);
+        break;
+      case '24H':
+        now.setHours(now.getHours() - 24);
+        break;
+      case '7D':
+        now.setDate(now.getDate() - 7);
+        break;
+      case '30D':
+        now.setDate(now.getDate() - 30);
+        break;
+      default:
+        now.setDate(now.getDate() - 1);
+    }
+    return now;
+  }
+
+  async getKpis(range: string) {
+    const startDate = this.getStartDate(range);
+
     const activeIncidents = await this.prisma.incident.count({
-      where: { status: { in: ['OPEN', 'ACKNOWLEDGED'] } },
+      where: {
+        status: { in: ['OPEN', 'ACKNOWLEDGED'] },
+        createdAt: { gte: startDate },
+      },
     });
 
-    const totalResources = await this.prisma.resource.count();
+    const totalResources = await this.prisma.resource.count({
+      where: { createdAt: { gte: startDate } },
+    });
 
     const criticalAlarms = await this.prisma.alarm.count({
-      where: { severity: 'CRITICAL', state: 'ALARM' },
+      where: {
+        severity: 'CRITICAL',
+        state: 'ALARM',
+        createdAt: { gte: startDate },
+      },
     });
 
     const inventoryAgg = await this.prisma.inventory.aggregate({
+      where: { createdAt: { gte: startDate } },
       _sum: { quantity: true, unitPrice: true },
     });
 
@@ -32,12 +68,10 @@ export class DashboardsService {
     };
   }
 
-  /**
-   * @function getAlarmDistribution - Maps DB states to Pie Chart data
-   */
-  async getAlarmDistribution() {
+  async getAlarmDistribution(range: string) {
     const groups = await this.prisma.alarm.groupBy({
       by: ['state'],
+      where: { createdAt: { gte: this.getStartDate(range) } },
       _count: { _all: true },
     });
 
@@ -57,12 +91,10 @@ export class DashboardsService {
     }));
   }
 
-  /**
-   * @function getResourceUsage - Groups infrastructure by type for cost/task analysis
-   */
-  async getResourceUsage() {
+  async getResourceUsage(range: string) {
     const usage = await this.prisma.resource.groupBy({
       by: ['type'],
+      where: { createdAt: { gte: this.getStartDate(range) } },
       _sum: { cost: true, taskCount: true },
     });
 
@@ -73,17 +105,11 @@ export class DashboardsService {
     }));
   }
 
-  /**
-   * @function getIncidentTrends - Processes weekly trend data for line charts
-   */
-  async getIncidentTrends() {
-    const twelveWeeksAgo = new Date();
-    twelveWeeksAgo.setDate(twelveWeeksAgo.getDate() - 12 * 7);
+  async getIncidentTrends(range: string) {
+    const startDate = this.getStartDate(range);
 
     const incidents = await this.prisma.incident.findMany({
-      where: {
-        createdAt: { gte: twelveWeeksAgo },
-      },
+      where: { createdAt: { gte: startDate } },
       select: { createdAt: true, type: true },
       orderBy: { createdAt: 'asc' },
     });
@@ -94,10 +120,12 @@ export class DashboardsService {
     };
 
     for (const inc of incidents) {
-      const weekLabel = `Week ${this.getWeekNumber(inc.createdAt)}`;
+      // Logic for labels: if range is < 24H, maybe use hours, otherwise weeks
+      const label = range.includes('H') ? `${inc.createdAt.getHours()}:00` : `Week ${this.getWeekNumber(inc.createdAt)}`;
+
       if (trends[inc.type]) {
-        const currentCount = trends[inc.type].get(weekLabel) || 0;
-        trends[inc.type].set(weekLabel, currentCount + 1);
+        const currentCount = trends[inc.type].get(label) || 0;
+        trends[inc.type].set(label, currentCount + 1);
       }
     }
 
@@ -107,16 +135,13 @@ export class DashboardsService {
     }));
   }
 
-  async getServiceAvailability() {
+  async getServiceAvailability(range: string) {
     const data = await this.prisma.serviceAvailability.groupBy({
       by: ['serviceName'],
+      where: { createdAt: { gte: this.getStartDate(range) } },
       _avg: { availability: true },
       take: 10,
-      orderBy: {
-        _avg: {
-          availability: 'asc',
-        },
-      },
+      orderBy: { _avg: { availability: 'asc' } },
     });
 
     return data.map((d) => ({
@@ -125,22 +150,18 @@ export class DashboardsService {
     }));
   }
 
-  /**
-   * @function getDailyVolume - Aggregates incident volume for the last 7 days
-   */
-  async getDailyVolume() {
+  async getDailyVolume(range: string) {
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
+    const startDate = this.getStartDate(range);
 
-    const lastWeekIncidents = await this.prisma.incident.findMany({
-      where: { createdAt: { gte: weekAgo } },
+    const incidents = await this.prisma.incident.findMany({
+      where: { createdAt: { gte: startDate } },
       select: { createdAt: true, type: true },
     });
 
     const volumeMap = days.map((day) => ({ day, count: 0, warnings: 0 }));
 
-    for (const inc of lastWeekIncidents) {
+    for (const inc of incidents) {
       const dayName = days[inc.createdAt.getDay()];
       const entry = volumeMap.find((v) => v.day === dayName);
       if (entry) {
