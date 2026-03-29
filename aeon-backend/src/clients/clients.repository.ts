@@ -13,6 +13,9 @@ export class ClientsRepository extends Repository {
   }
 
   public async findMany(where: any, orderBy: any, skip: number, take: number): Promise<any[]> {
+    // Extract the productId if it was passed in the 'where' clause from the Service
+    const productId = where?.environments?.some?.productId;
+
     return await this.prismaService.client.findMany({
       where,
       orderBy,
@@ -20,6 +23,9 @@ export class ClientsRepository extends Repository {
       take,
       include: {
         environments: {
+          // THE FIX: If a productId is being filtered, ONLY include the environments
+          // that belong to this specific product.
+          ...(productId ? { where: { productId } } : {}),
           include: {
             resources: true,
           },

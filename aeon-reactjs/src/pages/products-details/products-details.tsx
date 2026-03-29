@@ -133,7 +133,8 @@ export const ProductDetail: React.FC = () => {
 
             {activeTab === 'clients' && (
                 <div className="mt-4">
-                    <ClientMatrix />
+                    {/* THE FIX: Pass the productId prop to the matrix component */}
+                    <ClientMatrix productId={product.id} />
                 </div>
             )}
 

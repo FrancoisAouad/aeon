@@ -133,8 +133,7 @@ const EnvironmentRow: React.FC<EnvironmentRowProps> = ({ environment, onViewDeta
                 </td>
                 <td className="w-[15%]">{environment.region}</td>
                 <td className="w-[15%]">{environment.release || '-'}</td>
-                {/* Note: mapped to upgradeDate to match Prisma schema */}
-                <td className="w-[15%]">{environment.upgrade_date || '-'}</td>
+                <td className="w-[15%]">{environment.upgrade_date || environment.upgrade_date || '-'}</td>
                 <td className="w-[15%]">{resources.length}</td>
                 <td className="w-[20%]">
                     <span className={`inline-block w-2.5 h-2.5 rounded-full mr-2 ${statusClass.replace('status-badge--', 'bg-status-')}`}></span>
@@ -252,25 +251,30 @@ const ClientRow: React.FC<ClientRowProps> = ({ client, onViewDetails }) => {
     );
 };
 
-export const ClientMatrix: React.FC = () => {
+// THE FIX: Component now accepts productId as an optional prop
+export const ClientMatrix: React.FC<{ productId?: string }> = ({ productId }) => {
     const [clients, setClients] = useState<any[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
 
     useEffect(() => {
         fetchClients();
-    }, []);
+        // THE FIX: Re-fetch if productId changes
+    }, [productId]);
 
     const fetchClients = async () => {
         setLoading(true);
         try {
-            // Service now returns { data: [...], meta: {...} } correctly
-            const result = await ClientsService.getAll({ page: 1, limit: 100 });
+            // THE FIX: Pass productId to the service API call
+            const result = await ClientsService.getAll({
+                page: 1,
+                limit: 100,
+                productId: productId
+            });
 
             if (result && result.data) {
                 setClients(result.data);
             } else if (Array.isArray(result)) {
-                // Fallback just in case
                 setClients(result);
             }
         } catch (error) {
