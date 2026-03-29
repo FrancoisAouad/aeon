@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Button } from 'primereact/button';
 import { InventoryService } from './inventory.service';
 import { InventoryItem } from '../../global/global.interfaces';
 import { EToastType } from '../../global/global.enums';
@@ -11,14 +12,17 @@ interface LazyTableState {
 }
 
 export const InventoryPage = () => {
+  // --- Grid & Selection State ---
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<InventoryItem[]>([]);
   const [totalRecords, setTotalRecords] = useState(0);
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
 
-  // Native inline editing state
+  // --- Modal & Form State ---
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<Partial<InventoryItem>>({});
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [lazyParams, setLazyParams] = useState<LazyTableState>({
     first: 0, rows: 10, page: 1, sortField: 'sku', sortOrder: 1, globalFilter: ''
@@ -26,6 +30,9 @@ export const InventoryPage = () => {
 
   useEffect(() => { loadData(); }, [lazyParams]);
 
+  /**
+   * @function loadData - Fetches paginated inventory from the Aeon API
+   */
   const loadData = async () => {
     setLoading(true);
     try {
@@ -36,7 +43,7 @@ export const InventoryPage = () => {
       setData(result.data);
       setTotalRecords(result.meta?.total || result.data.length);
     } catch (e) {
-      showToast(EToastType.ERROR, 'Failed to load inventory.');
+      showToast(EToastType.ERROR, 'Failed to synchronize inventory with backend.');
     } finally {
       setLoading(false);
     }
@@ -53,11 +60,12 @@ export const InventoryPage = () => {
   };
 
   const toggleAll = () => {
-    if (selectedItems.length === data.length) setSelectedItems([]);
+    if (selectedItems.length === data.length && data.length > 0) setSelectedItems([]);
     else setSelectedItems(data.map(d => d.id));
   };
 
-  // --- Inline Editing ---
+  // --- CRUD Operations ---
+
   const handleEditClick = (item: InventoryItem) => {
     setEditingId(item.id);
     setEditFormData({ ...item });
@@ -72,13 +80,31 @@ export const InventoryPage = () => {
       await InventoryService.update(id, editFormData);
       setData(data.map(d => d.id === id ? { ...d, ...editFormData } as InventoryItem : d));
       setEditingId(null);
-      showToast(EToastType.SUCCESS, `SKU ${editFormData.sku} updated successfully.`);
+      showToast(EToastType.SUCCESS, `Asset SKU ${editFormData.sku} updated successfully.`);
     } catch (e) {
-      showToast(EToastType.ERROR, 'Could not save row changes.');
+      showToast(EToastType.ERROR, 'Update failed. Verify unique SKU constraints.');
     }
   };
 
-  // --- Helpers ---
+  /**
+   * @function handleDeleteMany - Executes bulk decommission of selected assets
+   */
+  const handleDeleteMany = async () => {
+    setIsDeleting(true);
+    try {
+      await InventoryService.deleteBatch(selectedItems);
+      showToast(EToastType.SUCCESS, `${selectedItems.length} items have been deleted.`);
+      setSelectedItems([]);
+      setShowBulkDeleteDialog(false);
+      loadData();
+    } catch (e) {
+      showToast(EToastType.ERROR, 'Failed to delete the selected items.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // --- View Helpers ---
   const exportCSV = () => {
     const headers = ['SKU', 'Product Name', 'Category', 'Quantity', 'Unit Price', 'Status'];
     const csvRows = data.map(i => [
@@ -88,22 +114,21 @@ export const InventoryPage = () => {
     const blob = new Blob([[headers.join(','), ...csvRows].join('\n')], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = 'inventory_export.csv';
+    a.href = url; a.download = `aeon_inventory_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
   };
 
   const getStatusSeverity = (status: string) => {
     if (status === 'In Stock') return 'success';
     if (status === 'Low Stock') return 'warning';
-    return 'danger'; // Out of Stock
+    return 'danger';
   };
 
   const formatCurrency = (val: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
   const totalPages = Math.ceil(totalRecords / lazyParams.rows);
   const SortIcon = ({ field }: { field: string }) => (
     <span className={`m-sort-icon ${lazyParams.sortField === field ? 'active' : 'inactive'}`}>
-      {lazyParams.sortField === field && lazyParams.sortOrder === -1 ? '↓' : '↑'}
+      {lazyParams.sortField === field && lazyParams.sortOrder === -1 ? ' ↓' : ' ↑'}
     </span>
   );
 
@@ -112,7 +137,7 @@ export const InventoryPage = () => {
       <div className="m-card">
         {/* --- Toolbar --- */}
         <div className="m-toolbar">
-          <div className="flex-gap-2">
+          <div className="flex-gap-2 align-items-center">
             <div className="m-search-wrapper">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
               <input
@@ -122,18 +147,22 @@ export const InventoryPage = () => {
               />
             </div>
             {selectedItems.length > 0 && (
-              <button className="m-btn m-btn-danger" onClick={() => showToast(EToastType.WARN, 'Batch delete clicked')}>
-                Delete ({selectedItems.length})
+              <button
+                className="m-btn m-btn-danger shadow-1 flex align-items-center gap-2"
+                onClick={() => setShowBulkDeleteDialog(true)}
+              >
+                <i className="pi pi-trash" />
+                Delete Selected ({selectedItems.length})
               </button>
             )}
           </div>
           <div className="flex-gap-2">
             <button className="m-btn m-btn-ghost" onClick={exportCSV}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <i className="pi pi-download mr-2" />
               Export
             </button>
-            <button className="m-btn m-btn-primary" onClick={() => showToast(EToastType.SUCCESS, 'Add new item clicked')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <button className="m-btn m-btn-primary shadow-1" onClick={() => { }}>
+              <i className="pi pi-plus mr-2" />
               Add Item
             </button>
           </div>
@@ -147,20 +176,20 @@ export const InventoryPage = () => {
                 <th style={{ width: '40px', textAlign: 'center' }}>
                   <input type="checkbox" className="m-checkbox" onChange={toggleAll} checked={data.length > 0 && selectedItems.length === data.length} />
                 </th>
-                <th style={{ width: '15%' }} onClick={() => handleSort('sku')}>SKU <SortIcon field="sku" /></th>
-                <th style={{ width: '25%' }} onClick={() => handleSort('name')}>Product Name <SortIcon field="name" /></th>
-                <th style={{ width: '15%' }} onClick={() => handleSort('category')}>Category <SortIcon field="category" /></th>
-                <th style={{ width: '10%' }} onClick={() => handleSort('quantity')}>QTY <SortIcon field="quantity" /></th>
-                <th style={{ width: '10%' }} onClick={() => handleSort('unitPrice')}>Unit Price <SortIcon field="unitPrice" /></th>
-                <th style={{ width: '15%' }} onClick={() => handleSort('inventoryStatus')}>Status <SortIcon field="inventoryStatus" /></th>
+                <th style={{ width: '15%', cursor: 'pointer' }} onClick={() => handleSort('sku')}>SKU <SortIcon field="sku" /></th>
+                <th style={{ width: '25%', cursor: 'pointer' }} onClick={() => handleSort('name')}>Product Name <SortIcon field="name" /></th>
+                <th style={{ width: '15%', cursor: 'pointer' }} onClick={() => handleSort('category')}>Category <SortIcon field="category" /></th>
+                <th style={{ width: '10%', cursor: 'pointer' }} onClick={() => handleSort('quantity')}>QTY <SortIcon field="quantity" /></th>
+                <th style={{ width: '12%', cursor: 'pointer' }} onClick={() => handleSort('unitPrice')}>Unit Price <SortIcon field="unitPrice" /></th>
+                <th style={{ width: '13%', cursor: 'pointer' }} onClick={() => handleSort('inventoryStatus')}>Status <SortIcon field="inventoryStatus" /></th>
                 <th style={{ width: '10%', textAlign: 'center' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} className="m-empty-state">Loading inventory data...</td></tr>
+                <tr><td colSpan={8} className="m-empty-state">Loading inventory catalog...</td></tr>
               ) : data.length === 0 ? (
-                <tr><td colSpan={8} className="m-empty-state">No inventory items found.</td></tr>
+                <tr><td colSpan={8} className="m-empty-state">No inventory matching current criteria.</td></tr>
               ) : (
                 data.map((item) => {
                   const isEditing = editingId === item.id;
@@ -172,7 +201,6 @@ export const InventoryPage = () => {
                         <input type="checkbox" className="m-checkbox" checked={isSelected} onChange={() => toggleSelection(item.id)} />
                       </td>
 
-                      {/* Row Content (Read vs Edit Mode) */}
                       {isEditing ? (
                         <>
                           <td><input className="m-input" value={editFormData.sku || ''} onChange={(e) => handleEditChange('sku', e.target.value)} /></td>
@@ -203,15 +231,14 @@ export const InventoryPage = () => {
                         </>
                       )}
 
-                      {/* Actions */}
                       <td>
                         <div className="m-actions" style={{ justifyContent: 'center' }}>
                           {isEditing ? (
                             <>
-                              <button className="m-icon-btn text-success" onClick={() => saveEdit(item.id)} title="Save">
+                              <button className="m-icon-btn text-success" onClick={() => saveEdit(item.id)} title="Save changes">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
                               </button>
-                              <button className="m-icon-btn text-subtle" onClick={() => setEditingId(null)} title="Cancel">
+                              <button className="m-icon-btn text-subtle" onClick={() => setEditingId(null)} title="Discard changes">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                               </button>
                             </>
@@ -233,21 +260,47 @@ export const InventoryPage = () => {
         {/* --- Pagination --- */}
         <div className="m-pagination">
           <span className="m-page-info">
-            {totalRecords === 0 ? '0 records' : `${Math.min(lazyParams.first + 1, totalRecords)}–${Math.min(lazyParams.first + lazyParams.rows, totalRecords)} of ${totalRecords}`}
+            {totalRecords === 0 ? '0 items total' : `${lazyParams.first + 1}–${Math.min(lazyParams.first + lazyParams.rows, totalRecords)} of ${totalRecords}`}
           </span>
           <div className="m-page-controls">
             <select className="m-select" value={lazyParams.rows} onChange={(e) => setLazyParams({ ...lazyParams, rows: Number(e.target.value), page: 1, first: 0 })}>
-              <option value={10}>10 per page</option>
-              <option value={20}>20 per page</option>
-              <option value={50}>50 per page</option>
+              <option value={10}>10 / page</option>
+              <option value={20}>20 / page</option>
+              <option value={50}>50 / page</option>
             </select>
             <div className="m-btn-group">
-              <button disabled={lazyParams.page === 1} onClick={() => setLazyParams(p => ({ ...p, page: p.page - 1, first: p.first - p.rows }))}>Prev</button>
-              <button disabled={lazyParams.page >= totalPages || totalRecords === 0} onClick={() => setLazyParams(p => ({ ...p, page: p.page + 1, first: p.first + p.rows }))}>Next</button>
+              <button className="m-page-btn" disabled={lazyParams.page === 1} onClick={() => setLazyParams(p => ({ ...p, page: p.page - 1, first: p.first - p.rows }))}>Prev</button>
+              <button className="m-page-btn" disabled={lazyParams.page >= totalPages || totalRecords === 0} onClick={() => setLazyParams(p => ({ ...p, page: p.page + 1, first: p.first + p.rows }))}>Next</button>
             </div>
           </div>
         </div>
       </div>
+
+      {showBulkDeleteDialog && (
+        <div className="m-modal-backdrop">
+          <div className="m-modal m-modal-sm">
+            <div className="m-modal-body pt-4 text-center">
+              <div className="m-warning-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+              </div>
+              <h3 className="mt-4 mb-2">Batch Decommission</h3>
+              <p className="text-subtle text-sm line-height-tight">
+                Are you sure you want to permanently delete <strong>{selectedItems.length} items</strong>? This action cannot be reversed.
+              </p>
+            </div>
+            <div className="m-modal-footer dual-buttons">
+              <button className="m-btn m-btn-ghost w-full" onClick={() => setShowBulkDeleteDialog(false)}>Cancel</button>
+              <button className="m-btn m-btn-danger w-full" onClick={handleDeleteMany} disabled={isDeleting}>
+                {isDeleting ? 'Deleting...' : 'Delete Items'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

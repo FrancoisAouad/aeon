@@ -45,7 +45,7 @@ export class InventoriesController {
     return this.inventoryService.delete(id);
   }
 
-  @Delete('delete')
+  @Delete()
   @ApiOperation({ summary: 'Bulk remove items from inventory' })
   @ApiOkResponse({ description: 'Returns success true if items were removed' })
   deleteMany(@Body() body: DeleteManyInventoriesDto) {
