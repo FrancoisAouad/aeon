@@ -7,20 +7,22 @@ import { Column as ReactColumn } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { Toast } from 'primereact/toast';
-import { Tag } from 'primereact/tag';
 import { GridHeaderProps } from '../../global/global.interfaces';
 import { getColorForAccount, AlarmsService } from './aws-alarms.service';
 import { ACCOUNT_NAME_MAP } from './aws-alarms.config';
 
+// Import local modernized styles
+import './aws-alarms.css';
+
 /**
- * Manual Type Definition to resolve "no exported member" error.
- * PrimeReact expects specifically these values for sorting.
+ * @type DataTableSortOrderType
+ * @description Manual type definition to satisfy PrimeReact's strict sorting requirements.
  */
 type DataTableSortOrderType = 1 | -1 | 0 | null | undefined;
 
 /**
  * @interface LazyTableState
- * @description State contract for managing PrimeReact Lazy Loading & Aeon API synchronization.
+ * @description Manages the state synchronization between the PrimeReact grid and the Aeon NestJS API.
  */
 interface LazyTableState {
   first: number;
@@ -34,36 +36,28 @@ interface LazyTableState {
 
 /**
  * @component GridHeader
- * @description Search and Export controls for the Alarms dashboard.
+ * @description Renders the search and utility controls above the main alarm grid.
  */
 const GridHeader: React.FC<GridHeaderProps> = ({ globalFilter, setGlobalFilter, onExport }) => {
   return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '1rem',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+    <div className="flex justify-content-between align-items-center mb-4 search-container">
+      <div className="flex gap-2">
         <Button
           icon="pi pi-upload"
-          className="p-button-help"
+          className="p-button-outlined p-button-secondary"
           tooltip="Export to CSV"
           onClick={onExport}
         />
       </div>
 
-      <span className="p-input-icon-left" style={{ marginLeft: 'auto', width: '450px' }}>
-        <i className="pi pi-search" />
+      <span className="p-input-icon-left" style={{ width: '450px' }}>
+        <i className="pi pi-search" style={{ color: '#64748b' }} />
         <InputText
           type="search"
           onInput={(e) => setGlobalFilter((e.target as HTMLInputElement).value)}
-          placeholder="Search Alarms, Clients, or Instances..."
+          placeholder="Search by Alarm, Client, or Instance ID..."
           value={globalFilter || ''}
-          style={{ width: '100%' }}
+          className="w-full"
         />
       </span>
     </div>
@@ -72,8 +66,8 @@ const GridHeader: React.FC<GridHeaderProps> = ({ globalFilter, setGlobalFilter, 
 
 /**
  * @page AwsAlarmsPage
- * @description The central monitoring hub for the Aeon project. 
- * Features lazy-loaded pagination, server-side sorting, and real-time infrastructure status.
+ * @description The primary monitoring console for Aeon. Provides real-time visibility 
+ * into AWS CloudWatch alerts with server-side pagination and modern high-density styling.
  */
 export const AwsAlarmsPage = () => {
   const [loading, setLoading] = useState(false);
@@ -85,7 +79,7 @@ export const AwsAlarmsPage = () => {
     rows: 10,
     page: 1,
     sortField: 'createdAt',
-    sortOrder: -1, // Default to Newest First
+    sortOrder: -1,
     filters: {},
     globalFilter: ''
   });
@@ -94,7 +88,7 @@ export const AwsAlarmsPage = () => {
   const toast = useRef<Toast>(null);
 
   /**
-   * Effect hook to synchronize UI state with the backend.
+   * Effect: Triggers an API fetch whenever lazyParams (pagination/sorting/filtering) are mutated.
    */
   useEffect(() => {
     loadLazyData();
@@ -102,7 +96,7 @@ export const AwsAlarmsPage = () => {
 
   /**
    * @function loadLazyData
-   * @description Fetches data from the AlarmsService based on current grid parameters.
+   * @description Orchestrates the API request to the backend using current grid state.
    */
   const loadLazyData = async () => {
     setLoading(true);
@@ -122,107 +116,90 @@ export const AwsAlarmsPage = () => {
     } catch (error) {
       toast.current?.show({
         severity: 'error',
-        summary: 'Connection Error',
-        detail: 'The Aeon Backend is unreachable. Check your VPN or local server status.'
+        summary: 'Sync Failed',
+        detail: 'Could not reach Aeon API. Verify server connectivity.'
       });
     } finally {
       setLoading(false);
     }
   };
 
-  /**
-   * @handler onPage - Updates page and first-row index for lazy loading.
-   */
   const onPage = (event: DataTableStateEvent) => {
-    setLazyParams({
-      ...lazyParams,
-      ...event,
-      page: (event.page ?? 0) + 1
-    });
+    setLazyParams({ ...lazyParams, ...event, page: (event.page ?? 0) + 1 });
   };
 
-  /**
-   * @handler onSort - Triggers server-side sorting.
-   */
   const onSort = (event: DataTableStateEvent) => {
     setLazyParams({ ...lazyParams, ...event });
   };
 
-  /**
-   * @handler onFilter - Triggers server-side search and resets to first page.
-   */
   const onFilter = (value: string) => {
     setLazyParams({ ...lazyParams, globalFilter: value, page: 1, first: 0 });
   };
 
   /**
-   * @handler handleDelete - CRUD operation to remove an infrastructure target.
+   * @handler handleDelete
+   * @description Executes hard delete of an alarm target via the backend repository.
    */
   const handleDelete = async (id: string) => {
-    if (window.confirm('Warning: This will permanently stop monitoring this instance. Continue?')) {
+    if (window.confirm('Are you sure? This action will purge all associated history.')) {
       try {
         await AlarmsService.delete(id);
-        toast.current?.show({
-          severity: 'success',
-          summary: 'Deleted',
-          detail: 'Alarm successfully removed from Aeon database.'
-        });
+        toast.current?.show({ severity: 'success', summary: 'Success', detail: 'Alarm decommissioned.' });
         loadLazyData();
       } catch (err) {
-        toast.current?.show({
-          severity: 'error',
-          summary: 'Delete Error',
-          detail: 'Failed to remove alarm. Verification of permissions required.'
-        });
+        toast.current?.show({ severity: 'error', summary: 'Error', detail: 'Deletion failed.' });
       }
     }
   };
 
-  // --- Grid Column Templates ---
+  // --- Grid Render Templates ---
 
-  const stateBodyTemplate = (rowData: any) => (
-    <Tag
-      value={rowData.state}
-      severity={rowData.state === 'ALARM' ? 'danger' : rowData.state === 'OK' ? 'success' : 'warning'}
-      style={{ fontWeight: 'bold' }}
-    />
-  );
+  const stateBodyTemplate = (rowData: any) => {
+    const severityClass = rowData.state === 'ALARM' ? 'state-alarm' :
+      rowData.state === 'OK' ? 'state-ok' : 'state-insufficient';
+    return <span className={`aeon-tag ${severityClass}`}>{rowData.state}</span>;
+  };
 
   const accountIdBodyTemplate = (rowData: any) => {
     const rawId = rowData.awsAccountId;
     const colorData = getColorForAccount(rawId);
-    const friendlyName = ACCOUNT_NAME_MAP[rawId] || rawId;
+    const friendlyName = ACCOUNT_NAME_MAP[rawId] || 'Production';
     return (
-      <Tag
-        value={friendlyName}
-        style={{ backgroundColor: colorData.hex, color: '#333', fontWeight: 'bold' }}
-      />
+      <span className="aeon-tag" style={{ background: colorData.hex + '20', color: colorData.hex, borderColor: colorData.hex }}>
+        {friendlyName}
+      </span>
     );
   };
 
+  const instanceBodyTemplate = (rowData: any) => (
+    <span style={{ fontFamily: 'monospace', fontSize: '0.8rem', color: '#64748b' }}>
+      {rowData.instance}
+    </span>
+  );
+
   const actionTemplate = (rowData: any) => (
-    <div style={{ display: 'flex', gap: '0.5rem' }}>
+    <div className="action-btn-group flex gap-2 justify-content-center">
       <Button
         icon="pi pi-history"
         rounded text
         severity="secondary"
-        tooltip="View Audit Trail"
+        tooltip="Audit Trail"
       />
       <Button
         icon="pi pi-trash"
         rounded text
         severity="danger"
-        tooltip="Purge Alarm"
+        tooltip="Delete"
         onClick={() => handleDelete(rowData.id)}
       />
     </div>
   );
 
   return (
-    <div className="card" style={{ padding: '2rem' }}>
+    <div className="aeon-grid-container p-4" style={{ backgroundColor: '#f8fafc', minHeight: '100vh' }}>
       <Toast ref={toast} />
 
-      <div className="surface-card p-4 shadow-2 border-round" style={{ background: '#fff' }}>
+      <div className="surface-card p-4 shadow-1 border-round-xl" style={{ backgroundColor: '#ffffff' }}>
         <GridHeader
           globalFilter={lazyParams.globalFilter}
           setGlobalFilter={onFilter}
@@ -242,23 +219,24 @@ export const AwsAlarmsPage = () => {
           sortField={lazyParams.sortField}
           sortOrder={lazyParams.sortOrder}
           loading={loading}
-          rowsPerPageOptions={[5, 10, 20, 50, 100]}
-          emptyMessage="No alarms monitored under these criteria."
+          rowsPerPageOptions={[10, 20, 50, 100]}
+          className="p-datatable-sm mt-2"
           dataKey="id"
           rowHover
-          tableStyle={{ minWidth: '60rem' }}
+          tableStyle={{ minWidth: '70rem' }}
+          removableSort
         >
-          <ReactColumn field="alarmName" header="Alarm Name" sortable />
+          <ReactColumn field="alarmName" header="Alarm Name" sortable className="font-semibold" />
           <ReactColumn field="metricName" header="Metric" sortable />
-          <ReactColumn field="state" header="State" sortable body={stateBodyTemplate} />
-          <ReactColumn field="threshold" header="Threshold" sortable />
-          <ReactColumn field="awsAccountId" header="AWS Account" sortable body={accountIdBodyTemplate} />
+          <ReactColumn field="state" header="Status" sortable body={stateBodyTemplate} style={{ width: '10%' }} />
+          <ReactColumn field="threshold" header="Threshold" />
+          <ReactColumn field="awsAccountId" header="Environment" body={accountIdBodyTemplate} sortable />
           <ReactColumn field="clientId" header="Client" sortable />
-          <ReactColumn field="instance" header="Instance ID" sortable />
+          <ReactColumn field="instance" header="Instance ID" body={instanceBodyTemplate} />
           <ReactColumn
             header="Actions"
             body={actionTemplate}
-            style={{ width: '8rem', textAlign: 'center' }}
+            style={{ width: '100px', textAlign: 'center' }}
           />
         </DataTable>
       </div>
