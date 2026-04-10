@@ -1,9 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { MetricService } from './metrics.service';
-import { MetricController } from './metrics.controller';
 
+@Global()
 @Module({
-  controllers: [MetricController],
   providers: [MetricService],
+  exports: [MetricService],
 })
 export class MetricsModule {}

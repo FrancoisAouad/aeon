@@ -1,20 +1,25 @@
 import { collectDefaultMetrics, register } from 'prom-client';
-import { Injectable } from '@nestjs/common';
-import { getRestResponseTimeHistogram } from './metrics.config';
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { appInfo, processStartTime } from './metrics.config';
 
 @Injectable()
-export class MetricService {
-  constructor() {
-    collectDefaultMetrics();
-    this.generateMetrics();
+export class MetricService implements OnModuleInit {
+  onModuleInit() {
+    appInfo.set(
+      {
+        version: process.env.APP_VERSION || '0.0.1',
+        node_env: process.env.NODE_ENV || 'development',
+      },
+      1,
+    );
+    processStartTime.set(Date.now() / 1000);
   }
 
-  generateMetrics = async () => {
-    const result = await register.metrics();
-    return result;
-  };
+  async getMetrics(): Promise<string> {
+    return register.metrics();
+  }
 
-  static registerCustomMetrics = () => {
-    register.registerMetric(getRestResponseTimeHistogram);
-  };
+  getContentType(): string {
+    return register.contentType;
+  }
 }
