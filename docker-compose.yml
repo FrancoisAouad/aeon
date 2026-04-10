@@ -1,5 +1,3 @@
-version: '3.8'
-
 x-logging: &default-logging
   driver: loki
   options:
@@ -9,82 +7,84 @@ services:
   # ──────────────────────────────────────────────
   # OpenTelemetry Collector
   # ──────────────────────────────────────────────
-  otel-collector:
-    image: otel/opentelemetry-collector-contrib:latest
-    container_name: otel_collector_c
-    command:
-      - '--config=/etc/otelcol/config.yaml'
-    volumes:
-      - ./aeon-observability/otel/config.yaml:/etc/otelcol/config.yaml
-    ports:
-      - "4317:4317"   # OTLP gRPC
-      - "4318:4318"   # OTLP HTTP
-      - "8888:8888"   # Collector internal metrics (scraped by Prometheus)
-      - "8889:8889"   # Prometheus exporter endpoint
-    depends_on:
-      - loki
-      - prometheus
-    restart: unless-stopped
-    logging: *default-logging
+  # otel-collector:
+  #   image: otel/opentelemetry-collector-contrib:latest
+  #   container_name: otel_collector_c
+  #   command:
+  #     - '--config=/etc/otelcol/config.yaml'
+  #   volumes:
+  #     - ./aeon-observability/otel/config.yaml:/etc/otelcol/config.yaml
+  #   ports:
+  #     - "4317:4317"   # OTLP gRPC
+  #     - "4318:4318"   # OTLP HTTP
+  #     - "8888:8888"   # Collector internal metrics (scraped by Prometheus)
+  #     - "8889:8889"   # Prometheus exporter endpoint
+  #   depends_on:
+  #     - loki
+  #     - prometheus
+  #   restart: unless-stopped
+    # logging: *default-logging
 
   # ──────────────────────────────────────────────
   # NestJS API
   # ──────────────────────────────────────────────
   aeon-backend:
     build:
-      context: .
+      context: aeon-backend
       dockerfile: Dockerfile
     container_name: aeon-backend_c
     ports:
       - "${APP_PORT:-5021}:${APP_PORT:-5021}"
-    env_file:
-      - .env
-    environment:
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
-      OTEL_SERVICE_NAME: aeon-backend
-    depends_on:
-      postgres:
-        condition: service_healthy
-      otel-collector:
-        condition: service_started
+      - "8021:8021"
+    # environment:
+    #   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    #   OTEL_SERVICE_NAME: aeon-backend
+    # depends_on:
+    #   postgres:
+    #     condition: service_healthy
+      # otel-collector:
+      #   condition: service_started
     restart: unless-stopped
-    logging: *default-logging
+    networks:
+      - default
+      - solaire-network
+    # logging: *default-logging
 
   # ──────────────────────────────────────────────
   # Aeon Backend
   # ──────────────────────────────────────────────
-  aeon:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: aeon-backend:latest
-    container_name: aeon_c
-    ports:
-      - "${AEON_PORT}:${AEON_PORT}"
-    env_file:
-      - .env
-    environment:
-      DATABASE_URI: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      QDRANT_HOST: qdrant
-      QDRANT_PORT: ${QDRANT_PORT_GRPC}
-      QDRANT_API_KEY: ${QDRANT_API_KEY}
-      OLLAMA_HOST: ollama
-      OLLAMA_PORT: ${OLLAMA_PORT}
-      HOST: 0.0.0.0
-      PORT: ${AEON_PORT}
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
-      OTEL_SERVICE_NAME: aeon
-    depends_on:
-      postgres:
-        condition: service_healthy
-      qdrant:
-        condition: service_healthy
-      ollama:
-        condition: service_healthy
-      otel-collector:
-        condition: service_started
-    restart: unless-stopped
-    logging: *default-logging
+  # aeon:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   image: aeon-backend:latest
+  #   container_name: aeon_c
+  #   ports:
+  #     - "${AEON_PORT}:${AEON_PORT}"
+  #   env_file:
+  #     - .env
+  #   environment:
+  #     DATABASE_URI: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  #     QDRANT_HOST: qdrant
+  #     QDRANT_PORT: ${QDRANT_PORT_GRPC}
+  #     QDRANT_API_KEY: ${QDRANT_API_KEY}
+  #     OLLAMA_HOST: ollama
+  #     OLLAMA_PORT: ${OLLAMA_PORT}
+  #     HOST: 0.0.0.0
+  #     PORT: ${AEON_PORT}
+  #     OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  #     OTEL_SERVICE_NAME: aeon
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     qdrant:
+  #       condition: service_healthy
+  #     ollama:
+  #       condition: service_healthy
+  #     otel-collector:
+  #       condition: service_started
+  #   restart: unless-stopped
+  #   # logging: *default-logging
 
   # ──────────────────────────────────────────────
   # PostgreSQL
@@ -108,7 +108,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    logging: *default-logging
+    # logging: *default-logging
 
   # ──────────────────────────────────────────────
   # Qdrant
@@ -126,7 +126,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    logging: *default-logging
+    # logging: *default-logging
 
   # ──────────────────────────────────────────────
   # Ollama
@@ -152,39 +152,39 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    logging: *default-logging
+    # logging: *default-logging
 
   # ──────────────────────────────────────────────
   # n8n
   # ──────────────────────────────────────────────
-  n8n:
-    image: n8nio/n8n:latest
-    container_name: n8n_c
-    ports:
-      - "${N8N_PORT}:${N8N_PORT}"
-    volumes:
-      - n8n_data:/home/node/.n8n
-    env_file:
-      - .env
-    environment:
-      N8N_HOST: ${N8N_HOST}
-      N8N_PORT: ${N8N_PORT}
-      N8N_PROTOCOL: ${N8N_PROTOCOL}
-      WEBHOOK_TUNNEL_URL: ${N8N_WEBHOOK_URL}
-      N8N_BASIC_AUTH_USER: ${N8N_BASIC_AUTH_USER}
-      N8N_BASIC_AUTH_PASSWORD: ${N8N_BASIC_AUTH_PASSWORD}
-    depends_on:
-      aeon:
-        condition: service_started
-    restart: unless-stopped
-    logging: *default-logging
+  # n8n:
+  #   image: n8nio/n8n:latest
+  #   container_name: n8n_c
+  #   ports:
+  #     - "${N8N_PORT}:${N8N_PORT}"
+  #   volumes:
+  #     - n8n_data:/home/node/.n8n
+  #   env_file:
+  #     - .env
+  #   environment:
+  #     N8N_HOST: ${N8N_HOST}
+  #     N8N_PORT: ${N8N_PORT}
+  #     N8N_PROTOCOL: ${N8N_PROTOCOL}
+  #     WEBHOOK_TUNNEL_URL: ${N8N_WEBHOOK_URL}
+  #     N8N_BASIC_AUTH_USER: ${N8N_BASIC_AUTH_USER}
+  #     N8N_BASIC_AUTH_PASSWORD: ${N8N_BASIC_AUTH_PASSWORD}
+  #   depends_on:
+  #     # aeon:
+  #     #   condition: service_started
+  #   restart: unless-stopped
+    # logging: *default-logging
 
   # ──────────────────────────────────────────────
   # Prometheus
   # ──────────────────────────────────────────────
   prometheus:
     image: prom/prometheus:latest
-    container_name: prometheus_c
+    container_name: prometheus
     ports:
       - "9090:9090"
     volumes:
@@ -192,14 +192,14 @@ services:
     command:
       - '--config.file=/etc/prometheus/config.yaml'
     restart: always
-    logging: *default-logging
+    # logging: *default-logging
 
   # ──────────────────────────────────────────────
   # Grafana
   # ──────────────────────────────────────────────
   grafana:
     image: grafana/grafana:latest
-    container_name: grafana_c
+    container_name: grafana
     ports:
       - "3000:3000"
     user: root
@@ -208,28 +208,34 @@ services:
       - ./aeon-observability/grafana/provisioning:/etc/grafana/provisioning
       - ./aeon-observability/grafana/data:/var/lib/grafana
     depends_on:
-      - loki
+      # - loki
       - prometheus
-      - otel-collector
+      # - otel-collector
     restart: always
-    logging: *default-logging
+    # logging: *default-logging
 
   # ──────────────────────────────────────────────
   # Loki  (must start before services that log to it)
   # ──────────────────────────────────────────────
-  loki:
-    image: grafana/loki:latest
-    container_name: loki_c
-    ports:
-      - "3100:3100"
-    volumes:
-      - ./aeon-observability/loki/config.yml:/loki/config.yml
-    command:
-      - '--config.file=/loki/config.yml'
-    restart: always
+  # loki:
+  #   image: grafana/loki:latest
+  #   container_name: loki_c
+  #   ports:
+  #     - "3100:3100"
+  #   volumes:
+  #     - ./aeon-observability/loki/config.yml:/etc/loki/config.yml
+  #     - ./aeon-observability/loki/data:/loki
+  #   command:
+  #     - '--config.file=/etc/loki/config.yml'
+  #   restart: always
+  #   user: "0"
 
 volumes:
   pg18data:
   qdrant_storage:
   ollama_data:
   n8n_data:
+networks:
+  solaire-network:
+    external: true
+    name: solaire-ms_default
