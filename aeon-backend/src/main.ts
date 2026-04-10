@@ -27,7 +27,6 @@ class App {
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('api/v2/docs', app, document);
     /* Initialize Prometheus server */
-    initPrometheus(logger);
 
     /* Initialize Middleware */
     initMiddleware(app);
@@ -36,6 +35,8 @@ class App {
     await app.listen(config().app.port, () => {
       logger.info(`Application Listening on Port: ${config().app.port}`, { origin: 'system' });
     });
+
+    initPrometheus(logger);
   }
 }
 

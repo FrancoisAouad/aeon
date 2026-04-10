@@ -1,29 +1,11 @@
-import React, {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-} from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './top-bar.scss';
+import { useAppDispatch, useAppSelector } from '../../../store/store';
+import { clearUser, selectUser, selectInitials } from '../../../store/authSlice';
 import { logout } from '../../../pages/login/login.service';
+import './top-bar.scss';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-interface UserProfile {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: string;
-  avatarUrl?: string;
-}
-
-interface UserSettings {
-  theme: 'light' | 'dark' | 'system';
-  notifications: boolean;
-  language: string;
-}
 
 interface Notification {
   id: string;
@@ -34,31 +16,12 @@ interface Notification {
   timestamp: Date;
 }
 
-// ─── Mock notifications ───────────────────────────────────────────────────────
-
 const MOCK_NOTIFICATIONS: Notification[] = [
   { id: '1', title: 'Critical Alarm', message: 'API Gateway latency exceeded threshold', type: 'critical', read: false, timestamp: new Date(Date.now() - 1000 * 60 * 5) },
   { id: '2', title: 'Incident Resolved', message: 'DB connection pool issue has been resolved', type: 'success', read: false, timestamp: new Date(Date.now() - 1000 * 60 * 22) },
   { id: '3', title: 'SLA Warning', message: 'Auth Service availability dropped below 99.9%', type: 'warning', read: false, timestamp: new Date(Date.now() - 1000 * 60 * 61) },
   { id: '4', title: 'New Deployment', message: 'v2.4.1 deployed to production environment', type: 'info', read: true, timestamp: new Date(Date.now() - 1000 * 60 * 120) },
 ];
-
-// ─── API ──────────────────────────────────────────────────────────────────────
-
-const getUserId = (): string =>
-  localStorage.getItem('userId') ?? sessionStorage.getItem('userId') ?? 'me';
-
-async function fetchProfile(userId: string): Promise<UserProfile> {
-  const res = await fetch(`/api/users/${userId}/profile`, { credentials: 'include' });
-  if (!res.ok) throw new Error('Failed to load profile');
-  return res.json();
-}
-
-async function fetchSettings(userId: string): Promise<UserSettings> {
-  const res = await fetch(`/api/users/${userId}/settings`, { credentials: 'include' });
-  if (!res.ok) throw new Error('Failed to load settings');
-  return res.json();
-}
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
 
@@ -68,10 +31,6 @@ function timeAgo(date: Date): string {
   if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
   if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
   return `${Math.floor(secs / 86400)}d ago`;
-}
-
-function initials(first = '', last = '') {
-  return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
 }
 
 function useClickOutside(ref: React.RefObject<HTMLElement>, onClose: () => void) {
@@ -93,42 +52,27 @@ const NotificationPanel: React.FC<{
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null!);
   useClickOutside(ref, () => setOpen(false));
-
   const unread = notifications.filter((n) => !n.read).length;
 
   return (
     <div ref={ref} className="topbar__anchor">
-      <button
-        className="topbar__icon-btn"
-        onClick={() => setOpen((v) => !v)}
-        aria-label={`Notifications — ${unread} unread`}
-        aria-expanded={open}
-      >
-        {/* Bell icon */}
+      <button className="topbar__icon-btn" onClick={() => setOpen((v) => !v)}
+        aria-label={`Notifications — ${unread} unread`} aria-expanded={open}>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
-        {unread > 0 && (
-          <span className="topbar__badge" aria-hidden="true">
-            {unread > 9 ? '9+' : unread}
-          </span>
-        )}
+        {unread > 0 && <span className="topbar__badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
       </button>
 
       {open && (
         <div className="topbar__dropdown topbar__dropdown--notif" role="dialog" aria-label="Notifications">
           <div className="dd__header">
             <span className="dd__title">Notifications</span>
-            {unread > 0 && (
-              <button className="dd__action" onClick={onMarkAllRead}>Mark all read</button>
-            )}
+            {unread > 0 && <button className="dd__action" onClick={onMarkAllRead}>Mark all read</button>}
           </div>
-
           <ul className="notif-list" role="list">
-            {notifications.length === 0 && (
-              <li className="notif-list__empty">You're all caught up</li>
-            )}
+            {notifications.length === 0 && <li className="notif-list__empty">You're all caught up</li>}
             {notifications.map((n) => (
               <li key={n.id} className={`notif-item notif-item--${n.type}${n.read ? ' notif-item--read' : ''}`}>
                 <span className={`notif-dot notif-dot--${n.type}`} aria-hidden="true" />
@@ -140,7 +84,6 @@ const NotificationPanel: React.FC<{
               </li>
             ))}
           </ul>
-
           <div className="dd__footer">
             <button className="dd__action" onClick={() => setOpen(false)}>View all activity</button>
           </div>
@@ -152,34 +95,39 @@ const NotificationPanel: React.FC<{
 
 // ─── User Menu ────────────────────────────────────────────────────────────────
 
-const UserMenu: React.FC<{
-  profile: UserProfile | null;
-  loading: boolean;
-  onLogout: () => void;
-}> = ({ profile, loading, onLogout }) => {
+const UserMenu: React.FC = () => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null!);
   const nav = useNavigate();
+  const dispatch = useAppDispatch();
+
+  // ── Read directly from Redux — always in sync with login/register ──────────
+  const user = useAppSelector(selectUser);
+  const inits = useAppSelector(selectInitials);
+
   useClickOutside(ref, () => setOpen(false));
 
-  const userId = getUserId();
+  const handleLogout = useCallback(async () => {
+    try { await logout(); } catch { /* ignore */ }
+    dispatch(clearUser());
+    nav('/login', { replace: true });
+  }, [dispatch, nav]);
+
+  const userId = user?.id ?? 'me';
 
   const items = [
     {
-      label: 'Profile',
-      sub: 'View and edit your profile',
+      label: 'Profile', sub: 'View and edit your profile',
       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
       action: () => { nav(`/users/${userId}/profile`); setOpen(false); },
     },
     {
-      label: 'Settings',
-      sub: 'Preferences and configuration',
+      label: 'Settings', sub: 'Preferences and configuration',
       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14" /></svg>,
       action: () => { nav(`/users/${userId}/settings`); setOpen(false); },
     },
     {
-      label: 'Billing',
-      sub: 'Subscription and usage',
+      label: 'Billing', sub: 'Subscription and usage',
       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2" /><path d="M2 10h20" /></svg>,
       action: () => { nav('/billing'); setOpen(false); },
     },
@@ -187,22 +135,12 @@ const UserMenu: React.FC<{
 
   return (
     <div ref={ref} className="topbar__anchor">
-      <button
-        className="topbar__avatar-btn"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="User menu"
-        aria-expanded={open}
-        aria-haspopup="true"
-      >
-        {loading ? (
-          <span className="avatar avatar--skeleton" aria-hidden="true" />
-        ) : profile?.avatarUrl ? (
-          <img className="avatar" src={profile.avatarUrl} alt={`${profile.firstName} ${profile.lastName}`} />
-        ) : (
-          <span className="avatar avatar--initials" aria-hidden="true">
-            {profile ? initials(profile.firstName, profile.lastName) : '?'}
-          </span>
-        )}
+      <button className="topbar__avatar-btn" onClick={() => setOpen((v) => !v)}
+        aria-label="User menu" aria-expanded={open} aria-haspopup="true">
+        {user?.avatarUrl
+          ? <img className="avatar" src={user.avatarUrl} alt={`${user.firstName} ${user.lastName}`} />
+          : <span className="avatar avatar--initials" aria-hidden="true">{inits}</span>
+        }
         <svg className="topbar__chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
@@ -210,16 +148,17 @@ const UserMenu: React.FC<{
 
       {open && (
         <div className="topbar__dropdown topbar__dropdown--user" role="dialog" aria-label="User menu">
-          {/* Profile header */}
+          {/* Profile header — shows live data from Redux */}
           <div className="um-profile">
-            {profile?.avatarUrl
-              ? <img className="um-avatar" src={profile.avatarUrl} alt="" />
-              : <span className="um-avatar um-avatar--initials">{profile ? initials(profile.firstName, profile.lastName) : '?'}</span>
+            {user?.avatarUrl
+              ? <img className="um-avatar" src={user.avatarUrl} alt="" />
+              : <span className="um-avatar um-avatar--initials">{inits}</span>
             }
             <div className="um-info">
-              <p className="um-name">{profile ? `${profile.firstName} ${profile.lastName}` : '—'}</p>
-              <p className="um-email">{profile?.email ?? '—'}</p>
-              <span className="um-role">{profile?.role ?? '—'}</span>
+              <p className="um-name">{user ? `${user.firstName} ${user.lastName}` : '—'}</p>
+              <p className="um-email">{user?.email ?? '—'}</p>
+              {/* Role badge — updates instantly when Redux state changes */}
+              <span className="um-role">{user?.role ?? '—'}</span>
             </div>
           </div>
 
@@ -242,7 +181,7 @@ const UserMenu: React.FC<{
           <div className="dd__divider" role="separator" />
 
           <div className="um-footer">
-            <button className="um-logout" onClick={onLogout} role="menuitem">
+            <button className="um-logout" onClick={handleLogout} role="menuitem">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
@@ -260,31 +199,7 @@ const UserMenu: React.FC<{
 // ─── TopNavBar ────────────────────────────────────────────────────────────────
 
 export const TopNavBar: React.FC<{ pageTitle: string }> = ({ pageTitle }) => {
-  const navigate = useNavigate();
-  const userId = getUserId();
-
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const [prof] = await Promise.all([fetchProfile(userId), fetchSettings(userId)]);
-        if (!cancelled) setProfile(prof);
-      } catch { /* fallback to default */ } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [userId]);
-
-  const handleLogout = useCallback(async () => {
-    try { await logout(); } catch { /* ignore */ }
-    navigate('/login', { replace: true });
-  }, [navigate]);
-
   const handleMarkAllRead = useCallback(
     () => setNotifications((prev) => prev.map((n) => ({ ...n, read: true }))),
     [],
@@ -295,11 +210,10 @@ export const TopNavBar: React.FC<{ pageTitle: string }> = ({ pageTitle }) => {
       <div className="topbar__left">
         <h1 className="topbar__title">{pageTitle}</h1>
       </div>
-
       <div className="topbar__right">
         <NotificationPanel notifications={notifications} onMarkAllRead={handleMarkAllRead} />
         <div className="topbar__sep" aria-hidden="true" />
-        <UserMenu profile={profile} loading={loading} onLogout={handleLogout} />
+        <UserMenu />
       </div>
     </header>
   );

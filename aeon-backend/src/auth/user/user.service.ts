@@ -23,6 +23,7 @@ import { HandleEmailOpions } from '../auth.interface';
 import { Logger } from '../../global/logger/logger';
 import { MailService } from '../../utils/nodemailer.service';
 import { HttpException } from '../../global/exceptions/exception';
+import { authAttemptsTotal } from 'src/lib/metrics/metrics.config';
 
 @Injectable()
 export class UserService {
@@ -113,10 +114,13 @@ export class UserService {
     if (!passwordMatch) {
       const error = new HttpException(errorMessages().wrongPassword);
       this.logger.error(`Wrong password`, { service: 'AuthService' }, { err: error });
+      authAttemptsTotal.inc({ method: 'jwt', success: 'false' });
       throw error;
     }
     const payload: JwtSignOptions = { issuer: 'nest-app.com', subject: userId };
     const { accessToken, refreshToken } = this.authService.generateJwtToken(payload);
+    authAttemptsTotal.inc({ method: 'jwt', success: 'true' });
+
     return {
       success: true,
       accessToken,

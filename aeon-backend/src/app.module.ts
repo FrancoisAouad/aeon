@@ -5,6 +5,7 @@ import { ConfigModule } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import * as redisStore from 'cache-manager-redis-store';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import config from './config/config';
 import { Logger } from './global/logger/logger';
 import { AuthModule } from './auth/auth.module';
@@ -23,11 +24,23 @@ import { ProductsModule } from './products/products.module';
 import { ReleasesModule } from './releases/releases.module';
 import { ClientsModule } from './clients/clients.module';
 import { DashboardsModule } from './dashboards/dashboards.module';
+import { MetricsModule } from './lib/metrics/metrics.module';
+import { MetricsInterceptor } from './lib/metrics/metrics.interceptor';
+import { MetricsMiddleware } from './lib/metrics/metrics.middleware';
 
 @Module({
-  providers: [AuthService, AuthRepository, UserService, Logger, PrismaService],
+  providers: [
+    AuthService,
+    AuthRepository,
+    UserService,
+    Logger,
+    PrismaService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: MetricsInterceptor,
+    },
+  ],
   imports: [
-    /* Global Modules */
     ConfigModule.forRoot({
       isGlobal: true,
       load: [config],
@@ -46,7 +59,7 @@ import { DashboardsModule } from './dashboards/dashboards.module';
     }),
     LoggerModule,
     PrismaModule,
-    /* Non Global Module */
+    MetricsModule,
     AuthModule,
     MailModule,
     HealthModule,
@@ -60,6 +73,7 @@ import { DashboardsModule } from './dashboards/dashboards.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
+    consumer.apply(MetricsMiddleware).forRoutes('*');
     consumer.apply(GlobalMiddleware).forRoutes('*');
   }
 }

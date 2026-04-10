@@ -1,71 +1,487 @@
-html, body {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+// ─── Tokens ───────────────────────────────────────────────────────────────────
+// Left panel keeps exactly your existing sidebar/brand colour
+$brand:         #5C6BC0;
+$brand-dark:    #4C59A8;
+$brand-darker:  #3D4A9A;
+$brand-light:   rgba(255, 255, 255, 0.15);
+$brand-lighter: rgba(255, 255, 255, 0.08);
+
+$c-bg:            #ffffff;
+$c-surface:       #f8fafc;
+$c-border:        #e2e8f0;
+$c-border-focus:  #6366f1;
+$c-border-error:  #ef4444;
+
+$c-text:          #0f172a;
+$c-text-secondary:#475569;
+$c-text-muted:    #94a3b8;
+$c-placeholder:   #b0bec5;
+
+$c-indigo:        #6366f1;
+$c-indigo-hover:  #4f46e5;
+$c-red:           #ef4444;
+$c-red-soft:      #fef2f2;
+$c-green:         #10b981;
+$c-amber:         #f59e0b;
+
+$ease:            cubic-bezier(0.16, 1, 0.3, 1);
+$radius:          10px;
+$radius-sm:       6px;
+
+// ─── Animations ───────────────────────────────────────────────────────────────
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
-#welcome-text {
-  font-size: 3rem; 
-  font-weight: 800;
-  color: #F2FCFB;
-  text-align: center;
-  margin-top: 1.5rem;
-  line-height: 1.2;
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-.auth-page-form-container {
-  height: auto;
-  min-height: 15rem;
+// ─── Shell ────────────────────────────────────────────────────────────────────
+
+.lp-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: $c-bg;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+// ─── Left branding panel ──────────────────────────────────────────────────────
+// Colour stays as the original #5C6BC0 — only the internal decorative
+// layout is enriched.
+
+.lp-brand {
+  flex: 0 0 420px;
+  background: $brand;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  // Subtle geometric layer beneath content
+  &::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 360px; height: 360px;
+    border-radius: 50%;
+    background: $brand-light;
+    pointer-events: none;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -60px;
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    background: $brand-lighter;
+    pointer-events: none;
+  }
+
+  @media (max-width: 820px) { display: none; }
+}
+
+.lp-brand__inner {
+  position: relative;
+  z-index: 1;
+  padding: 48px;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem; 
-  justify-content: space-evenly;
+  gap: 24px;
 }
 
-.form-group {
-  width: 100%;
-  margin-bottom: 0.5rem;
-}
-
-.p-inputtext:enabled:focus {
-  box-shadow: 0 0 0 3px rgba(47, 56, 217, 0.4) !important;
-  border-color: #5C6BC0 !important;
-}
-
-
-.auth-page-google-button-container {
-  width: 100%;
+.lp-brand__logo {
   display: flex;
-  justify-content: center;
   align-items: center;
-  margin-top: 1rem; 
+  gap: 12px;
+}
 
-  .p-button-google {
-    
-    &:not(:disabled):hover {
-        background-color: #f5f5f5 !important;
-        border-color: #AAAAAA !important;
-    }
-    
+.lp-brand__wordmark {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.04em;
+  text-transform: lowercase;
+}
+
+.lp-brand__tagline {
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.lp-brand__dots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  width: fit-content;
+  margin-top: 8px;
+}
+
+.lp-brand__dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+// ─── Right panel ─────────────────────────────────────────────────────────────
+
+.lp-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;   // clip the sliding pages
+  padding: 40px 24px;
+  background: $c-bg;
+}
+
+// Slider — holds two pages side by side, translates to show login or register
+.lp-panel__slider {
+  display: flex;
+  width: 200%;          // two pages wide
+  transition: transform 380ms $ease;
+
+  &--register {
+    transform: translateX(-50%);  // slide to show register
+  }
+}
+
+.lp-panel__page {
+  width: 50%;           // each page is half the slider = full panel width
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0 20px;
+}
+
+// ─── Form container ───────────────────────────────────────────────────────────
+
+.lf-form {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: fade-in 300ms $ease both;
+
+  &--register { max-width: 440px; }
+}
+
+.lf-form__head { margin-bottom: 4px; }
+
+.lf-form__title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: $c-text;
+  margin: 0 0 6px;
+  letter-spacing: -0.03em;
+}
+
+.lf-form__sub {
+  font-size: 0.88rem;
+  color: $c-text-muted;
+  margin: 0;
+}
+
+// ─── Alert banner ─────────────────────────────────────────────────────────────
+
+.lf-alert {
+  padding: 10px 14px;
+  border-radius: $radius-sm;
+  font-size: 0.82rem;
+  font-weight: 500;
+
+  &--error {
+    background: $c-red-soft;
+    color: $c-red;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+  }
+}
+
+// ─── Fields ───────────────────────────────────────────────────────────────────
+
+.lf-form__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+// Two-column row for first + last name
+.lf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+// Individual field
+.lf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  &__label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: $c-text-secondary;
+    letter-spacing: 0.01em;
+  }
+
+  &__wrap {
+    position: relative;
+  }
+
+  // ── The input itself ──────────────────────────────────────────────────────
+  &__input {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    background: $c-surface;
+    border: 1.5px solid $c-border;
+    border-radius: $radius-sm;
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: $c-text;
+    outline: none;
+    transition: border-color 140ms $ease, box-shadow 140ms $ease, background 140ms $ease;
+
+    &::placeholder { color: $c-placeholder; }
+
+    &:hover:not(:focus) { border-color: $c-border-focus; }
+
     &:focus {
-        background-color: #FFFFFF !important; 
-        box-shadow: 0 0 0 3px rgba(220, 220, 220, 0.5) !important;
-        border-color: #AAAAAA !important;
+      border-color: $c-border-focus;
+      background: $c-bg;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.10);
     }
 
-    &.p-button {
-        background-color: #FFFFFF !important;
-        border-color: #DDDDDD !important;
-    }
+    // Password eye padding
+    &[type='password'],
+    &[type='text'] { padding-right: 42px; }
+  }
 
-    .p-button-label {
-        display: none !important;
-    }
+  // Error state overrides
+  &--error &__input {
+    border-color: $c-border-error;
 
-    .google-svg-icon {
-      width: 1.5rem; 
-      height: 1.5rem;
-      margin: 0 !important; 
+    &:focus {
+      border-color: $c-border-error;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.10);
     }
   }
+
+  &__eye {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    border: none;
+    background: transparent;
+    color: $c-text-muted;
+    cursor: pointer;
+    padding: 0;
+    width: 20px; height: 20px;
+    transition: color 120ms $ease;
+
+    &:hover { color: $c-text-secondary; }
+  }
+
+  &__error {
+    font-size: 0.72rem;
+    color: $c-red;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    &::before {
+      content: '';
+      display: inline-block;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: $c-red;
+      flex-shrink: 0;
+    }
+  }
+}
+
+// ─── Password strength ────────────────────────────────────────────────────────
+
+.pwd-strength {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+
+  &__bars {
+    display: flex;
+    gap: 4px;
+    flex: 1;
+  }
+
+  &__bar {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: $c-border;
+    transition: background 200ms $ease;
+
+    &--weak   { background: $c-red; }
+    &--fair   { background: $c-amber; }
+    &--good   { background: #3b82f6; }
+    &--strong { background: $c-green; }
+  }
+
+  &__label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    min-width: 42px;
+    text-align: right;
+
+    &--weak   { color: $c-red;    }
+    &--fair   { color: $c-amber;  }
+    &--good   { color: #3b82f6;   }
+    &--strong { color: $c-green;  }
+  }
+}
+
+// ─── Forgot password ──────────────────────────────────────────────────────────
+
+.lf-forgot {
+  align-self: flex-end;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: $c-indigo;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-top: -8px;
+
+  &:hover { text-decoration: underline; }
+}
+
+// ─── Primary button ───────────────────────────────────────────────────────────
+
+.lf-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  border: none;
+  border-radius: $radius-sm;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms $ease, box-shadow 150ms $ease, transform 100ms $ease;
+  letter-spacing: 0.01em;
+
+  &--primary {
+    background: $brand;
+    color: #ffffff;
+
+    &:hover:not(:disabled) {
+      background: $brand-dark;
+      box-shadow: 0 4px 12px rgba(92, 107, 192, 0.35);
+    }
+
+    &:active:not(:disabled) { transform: scale(0.99); }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid $c-indigo;
+    outline-offset: 2px;
+  }
+}
+
+// ─── Loading spinner inside button ────────────────────────────────────────────
+
+.lf-spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+// ─── Switch link ──────────────────────────────────────────────────────────────
+
+.lf-switch {
+  text-align: center;
+  font-size: 0.82rem;
+  color: $c-text-muted;
+  margin: 0;
+
+  &__link {
+    color: $c-indigo;
+    font-weight: 600;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+// ─── Reduced motion ───────────────────────────────────────────────────────────
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-panel__slider,
+  .lf-form,
+  .lf-spinner { animation: none !important; transition: none !important; }
+}
+
+
+/* login.scss */
+
+.lp-panel {
+  flex: 1;
+  display: flex;
+  overflow: hidden; /* CRITICAL: This hides the "other" form */
+  position: relative;
+  background: #ffffff;
+}
+
+.lp-panel__slider {
+  display: flex;
+  width: 200%; /* Two pages, so 200% width */
+  height: 100%;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); /* Smooth slide */
+
+  /* Default position (Login) */
+  transform: translateX(0);
+
+  &--register {
+    /* Slide left to show the Register page */
+    transform: translateX(-50%);
+  }
+}
+
+.lp-panel__page {
+  width: 50%; /* Each page takes up exactly half of the 200% slider */
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  flex-shrink: 0; /* Prevents pages from squishing */
 }
