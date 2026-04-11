@@ -5,6 +5,7 @@ export interface AlarmEntity {
   alarmName: string;
   metricName: string;
   threshold: string;
+  tenantId: string;
   clientId: string;
   awsAccountId: string;
   instance: string;
@@ -28,6 +29,7 @@ export interface AlarmInterface {
   metricName: string;
   threshold: string;
   clientId: string;
+  tenantId: string;
   awsAccountId: string;
   instance: string;
   severity?: Severity;

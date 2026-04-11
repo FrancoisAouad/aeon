@@ -1,9 +1,9 @@
 import { collectDefaultMetrics, register } from 'prom-client';
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { appInfo, processStartTime } from './metrics.config';
+import { appInfo, processStartTime } from './prometheus.config';
 
 @Injectable()
-export class MetricService implements OnModuleInit {
+export class PrometheusService implements OnModuleInit {
   onModuleInit() {
     appInfo.set(
       {

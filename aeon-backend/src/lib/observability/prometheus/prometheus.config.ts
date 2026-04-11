@@ -1,5 +1,14 @@
+/**
+ * Prometheus Metric Definitions
+ *
+ * CARDINALITY RULES:
+ *  - Core HTTP metrics use [method, route, status_code] only.
+ *  - tenant_id is tracked on a DEDICATED low-cardinality counter
+ *    to avoid exploding the main histograms.
+ */
 import { Histogram, Counter, Gauge, Summary } from 'prom-client';
 
+// ── HTTP ────────────────────────────────────────────────────────────────────
 export const httpRequestDuration = new Histogram({
   name: 'http_request_duration_seconds',
   help: 'Duration of HTTP requests in seconds',
@@ -48,6 +57,20 @@ export const httpRequestDurationSummary = new Summary({
   ageBuckets: 5,
 });
 
+// ── Tenant-specific (dedicated low-cardinality counter) ─────────────────────
+export const tenantRequestTotal = new Counter({
+  name: 'tenant_http_requests_total',
+  help: 'Total HTTP requests per tenant — use for tenant dashboards',
+  labelNames: ['tenant_id', 'method', 'status_code'],
+});
+
+export const tenantErrorTotal = new Counter({
+  name: 'tenant_http_errors_total',
+  help: 'Total HTTP errors per tenant',
+  labelNames: ['tenant_id', 'status_code'],
+});
+
+// ── Database ────────────────────────────────────────────────────────────────
 export const dbQueryDuration = new Histogram({
   name: 'db_query_duration_seconds',
   help: 'Duration of database queries in seconds',
@@ -67,6 +90,7 @@ export const dbQueryTotal = new Counter({
   labelNames: ['operation', 'table', 'success'],
 });
 
+// ── External services ───────────────────────────────────────────────────────
 export const externalRequestDuration = new Histogram({
   name: 'external_request_duration_seconds',
   help: 'Duration of outbound HTTP calls to external services',
@@ -80,12 +104,14 @@ export const externalRequestTotal = new Counter({
   labelNames: ['service', 'method', 'status_code'],
 });
 
+// ── Auth ────────────────────────────────────────────────────────────────────
 export const authAttemptsTotal = new Counter({
   name: 'auth_attempts_total',
   help: 'Total authentication attempts',
   labelNames: ['method', 'success'],
 });
 
+// ── Cache ────────────────────────────────────────────────────────────────────
 export const cacheHitsTotal = new Counter({
   name: 'cache_hits_total',
   help: 'Total cache hits',
@@ -98,6 +124,7 @@ export const cacheMissesTotal = new Counter({
   labelNames: ['cache_name'],
 });
 
+// ── Jobs ────────────────────────────────────────────────────────────────────
 export const jobDuration = new Histogram({
   name: 'job_duration_seconds',
   help: 'Duration of background job execution',
@@ -111,6 +138,7 @@ export const jobQueueSize = new Gauge({
   labelNames: ['queue_name'],
 });
 
+// ── Application ─────────────────────────────────────────────────────────────
 export const appInfo = new Gauge({
   name: 'app_info',
   help: 'Application metadata (always 1)',

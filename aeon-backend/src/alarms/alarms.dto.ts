@@ -20,6 +20,9 @@ export class CreateAlarmDto {
   awsAccountId: string;
 
   @IsString()
+  tenantId: string;
+
+  @IsString()
   instance: string;
 
   @IsEnum(Severity)

@@ -18,6 +18,7 @@ export class AlarmsService {
       await this.alarmsRepository.create({
         ...restOfBody,
         alarmName: body.alarmName.trim(),
+        tenantId: body.tenantId,
         client: { connect: { id: clientId } },
       });
 
@@ -39,6 +40,7 @@ export class AlarmsService {
           await tx.alarmEvent.create({
             data: {
               alarmId: id,
+              tenantId: current.tenantId,
               fromState: current.state,
               toState: updated.state,
             },

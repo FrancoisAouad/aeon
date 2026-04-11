@@ -68,6 +68,7 @@ export interface Register {
   role: string;
   verified: boolean;
   emailToken: string;
+  tenantId: string;
   resetPasswordToken: string;
 }
 
