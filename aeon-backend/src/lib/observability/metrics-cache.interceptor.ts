@@ -2,7 +2,7 @@ import { Injectable, NestInterceptor, ExecutionContext, CallHandler, Inject } fr
 import { Observable, tap } from 'rxjs';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
-import { cacheHitsTotal, cacheMissesTotal } from './metrics.config';
+import { cacheHitsTotal, cacheMissesTotal } from './prometheus/prometheus.config';
 
 @Injectable()
 export class CacheMetricsInterceptor implements NestInterceptor {

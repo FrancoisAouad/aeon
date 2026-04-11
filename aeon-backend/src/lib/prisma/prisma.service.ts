@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { Logger } from '../../global/logger/logger';
-import { dbQueryDuration, dbQueryTotal, dbConnectionPoolSize } from '../metrics/metrics.config';
+import { dbQueryDuration, dbQueryTotal, dbConnectionPoolSize } from '../observability/prometheus/prometheus.config';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {

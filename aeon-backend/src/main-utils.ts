@@ -16,8 +16,13 @@ export const initPrometheus = (logger: Logger) => {
       res.set('Content-Type', register.contentType);
       res.end(await register.metrics());
     } catch (err) {
-      res.status(500).end(err.message);
+      res.status(500).end((err as Error).message);
     }
+  });
+
+  // Health check for the metrics server itself
+  metricsApp.get('/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
   });
 
   const port = config().prometheus.port;

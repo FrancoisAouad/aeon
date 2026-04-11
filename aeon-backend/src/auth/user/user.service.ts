@@ -23,7 +23,7 @@ import { HandleEmailOpions } from '../auth.interface';
 import { Logger } from '../../global/logger/logger';
 import { MailService } from '../../utils/nodemailer.service';
 import { HttpException } from '../../global/exceptions/exception';
-import { authAttemptsTotal } from 'src/lib/metrics/metrics.config';
+import { authAttemptsTotal } from 'src/lib/observability/prometheus/prometheus.config';
 
 @Injectable()
 export class UserService {
@@ -60,6 +60,7 @@ export class UserService {
         email,
         firstName,
         lastName,
+        tenantId: '1',
         username,
         role,
         verified: false,

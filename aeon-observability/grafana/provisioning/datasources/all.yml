@@ -1,20 +1,24 @@
 apiVersion: 1
 
 datasources:
+  # ── Prometheus (Metrics) ──────────────────────────────────────────────
   - name: Prometheus
     type: prometheus
     access: proxy
     url: http://prometheus:9090
+    uid: prometheus
     isDefault: true
     editable: false
     jsonData:
       timeInterval: 15s
       httpMethod: POST
 
+  # ── Loki (Logs) ────────────────────────────────────────────────────────
   - name: Loki
     type: loki
     access: proxy
     url: http://loki:3100
+    uid: loki
     editable: false
     jsonData:
       maxLines: 1000
@@ -24,7 +28,7 @@ datasources:
           url: '$${__value.raw}'
           datasourceUid: tempo
 
-  # ── Tempo (traces from OTel) ──────────────────────────────────────────────
+  # ── Tempo (Traces) ─────────────────────────────────────────────────────
   - name: Tempo
     type: tempo
     access: proxy
@@ -41,3 +45,11 @@ datasources:
         enabled: true
       lokiSearch:
         datasourceUid: loki
+
+  # ── Pyroscope (Profiles) ───────────────────────────────────────────────
+  - name: Pyroscope
+    type: grafana-pyroscope-datasource
+    access: proxy
+    url: http://pyroscope:4040
+    uid: pyroscope
+    editable: false
