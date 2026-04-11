@@ -49,5 +49,5 @@ Thumbs.db
 *.flv
 *.mov
 *.wmv
-
+**/*.dump
 aeon-observability/**/data/**

@@ -1,0 +1,304 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "🔥 CPU — Wall Clock",
+      "type": "row"
+    },
+    {
+      "datasource": "${DS_PYROSCOPE}",
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 1 },
+      "id": 1,
+      "targets": [
+        {
+          "datasource": "${DS_PYROSCOPE}",
+          "profileTypeId": "wall:wall:nanoseconds:wall:nanoseconds",
+          "labelSelector": "{}",
+          "queryType": "profile",
+          "groupBy": []
+        }
+      ],
+      "title": "Wall Clock Flame Graph",
+      "type": "flamegraph"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 },
+      "id": 106,
+      "title": "⚡ CPU — Process CPU",
+      "type": "row"
+    },
+    {
+      "datasource": "${DS_PYROSCOPE}",
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 16 },
+      "id": 5,
+      "targets": [
+        {
+          "datasource": "${DS_PYROSCOPE}",
+          "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+          "labelSelector": "{}",
+          "queryType": "profile",
+          "groupBy": []
+        }
+      ],
+      "title": "Process CPU Flame Graph",
+      "type": "flamegraph"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 30 },
+      "id": 101,
+      "title": "🧠 Memory — In-Use Objects",
+      "type": "row"
+    },
+    {
+      "datasource": "${DS_PYROSCOPE}",
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 31 },
+      "id": 10,
+      "targets": [
+        {
+          "datasource": "${DS_PYROSCOPE}",
+          "profileTypeId": "memory:inuse_objects:count:space:bytes",
+          "labelSelector": "{}",
+          "queryType": "profile",
+          "groupBy": []
+        }
+      ],
+      "title": "Heap Objects In-Use",
+      "type": "flamegraph"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 45 },
+      "id": 102,
+      "title": "💾 Memory — In-Use Space",
+      "type": "row"
+    },
+    {
+      "datasource": "${DS_PYROSCOPE}",
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 46 },
+      "id": 20,
+      "targets": [
+        {
+          "datasource": "${DS_PYROSCOPE}",
+          "profileTypeId": "memory:inuse_space:bytes:space:bytes",
+          "labelSelector": "{}",
+          "queryType": "profile",
+          "groupBy": []
+        }
+      ],
+      "title": "Heap Space In-Use",
+      "type": "flamegraph"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 60 },
+      "id": 105,
+      "title": "📦 Memory — Allocations",
+      "type": "row"
+    },
+    {
+      "datasource": "${DS_PYROSCOPE}",
+      "gridPos": { "h": 14, "w": 12, "x": 0, "y": 61 },
+      "id": 40,
+      "targets": [
+        {
+          "datasource": "${DS_PYROSCOPE}",
+          "profileTypeId": "memory:alloc_objects:count:space:bytes",
+          "labelSelector": "{}",
+          "queryType": "profile",
+          "groupBy": []
+        }
+      ],
+      "title": "Alloc Objects",
+      "type": "flamegraph"
+    },
+    {
+      "datasource": "${DS_PYROSCOPE}",
+      "gridPos": { "h": 14, "w": 12, "x": 12, "y": 61 },
+      "id": 41,
+      "targets": [
+        {
+          "datasource": "${DS_PYROSCOPE}",
+          "profileTypeId": "memory:alloc_space:bytes:space:bytes",
+          "labelSelector": "{}",
+          "queryType": "profile",
+          "groupBy": []
+        }
+      ],
+      "title": "Alloc Space",
+      "type": "flamegraph"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 75 },
+      "id": 103,
+      "title": "📊 Runtime Metrics (Prometheus)",
+      "type": "row"
+    },
+    {
+      "datasource": "${DS_PROMETHEUS}",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "lineWidth": 2, "fillOpacity": 15, "showPoints": "never", "spanNulls": false },
+          "unit": "decbytes"
+        }
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 76 },
+      "id": 30,
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "expr": "nodejs_heap_size_used_bytes", "legendFormat": "Heap Used" },
+        { "expr": "nodejs_heap_size_total_bytes", "legendFormat": "Heap Total" },
+        { "expr": "process_resident_memory_bytes", "legendFormat": "RSS" }
+      ],
+      "title": "Memory Usage",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "${DS_PROMETHEUS}",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": false },
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 76 },
+      "id": 31,
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "expr": "rate(process_cpu_user_seconds_total[5m])", "legendFormat": "User CPU" },
+        { "expr": "rate(process_cpu_system_seconds_total[5m])", "legendFormat": "System CPU" }
+      ],
+      "title": "CPU Usage",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "${DS_PROMETHEUS}",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": false },
+          "unit": "s"
+        }
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 76 },
+      "id": 32,
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "expr": "nodejs_eventloop_lag_seconds", "legendFormat": "Event Loop Lag" },
+        { "expr": "nodejs_eventloop_lag_p99_seconds", "legendFormat": "p99" }
+      ],
+      "title": "Event Loop Lag",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "${DS_PROMETHEUS}",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "lineWidth": 2, "fillOpacity": 15, "showPoints": "never", "spanNulls": false },
+          "unit": "s"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 84 },
+      "id": 33,
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "expr": "rate(nodejs_gc_duration_seconds_sum[5m]) / rate(nodejs_gc_duration_seconds_count[5m])",
+          "legendFormat": "{{ kind }}"
+        }
+      ],
+      "title": "GC Duration by Kind",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "${DS_PROMETHEUS}",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": false, "stacking": { "mode": "normal" } },
+          "unit": "decbytes"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 84 },
+      "id": 34,
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "expr": "nodejs_heap_space_size_used_bytes", "legendFormat": "{{ space }}" }
+      ],
+      "title": "V8 Heap Space Breakdown",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["pyroscope", "profiling", "aeon"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "name": "DS_PROMETHEUS",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      },
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "name": "DS_PYROSCOPE",
+        "options": [],
+        "query": "grafana-pyroscope-datasource",
+        "refresh": 1,
+        "type": "datasource"
+      }
+    ]
+  },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Aeon — Profiling & Performance",
+  "uid": "aeon-pyroscope-profiling",
+  "version": 4
+}

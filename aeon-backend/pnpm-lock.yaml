@@ -1,5 +1,8 @@
 lockfileVersion: 5.4
 
+overrides:
+  '@pyroscope/nodejs>p-limit': 3.1.0
+
 specifiers:
   '@nestjs/axios': ^3.0.0
   '@nestjs/cache-manager': ^2.1.0
@@ -13,12 +16,17 @@ specifiers:
   '@nestjs/schematics': ^9.0.0
   '@nestjs/swagger': ^6.3.0
   '@nestjs/testing': ^9.0.0
+  '@opentelemetry/api': ^1.9.1
   '@opentelemetry/auto-instrumentations-node': ^0.72.0
   '@opentelemetry/exporter-metrics-otlp-http': ^0.214.0
   '@opentelemetry/exporter-trace-otlp-http': ^0.214.0
+  '@opentelemetry/resources': ^2.6.1
   '@opentelemetry/sdk-metrics': ^2.6.1
   '@opentelemetry/sdk-node': ^0.214.0
+  '@opentelemetry/sdk-trace-base': ^2.6.1
+  '@opentelemetry/semantic-conventions': ^1.40.0
   '@prisma/client': ^5.1.1
+  '@pyroscope/nodejs': ^0.4.11
   '@types/bcryptjs': ^2.4.2
   '@types/cache-manager-redis-store': ^2.0.1
   '@types/crypto-js': ^4.1.1
@@ -79,12 +87,17 @@ dependencies:
   '@nestjs/passport': 10.0.1_swdehgqxw2nt4jhhnqbb6yp354
   '@nestjs/platform-express': 10.2.4_vw2vky2jc6gkm6gj7lzrgmojyi
   '@nestjs/swagger': 6.3.0_ff6xh7k6m3kcxhzayktinvhdx4
+  '@opentelemetry/api': 1.9.1
   '@opentelemetry/auto-instrumentations-node': 0.72.0_pp4loeakbfkom43jte4ijgq7bq
   '@opentelemetry/exporter-metrics-otlp-http': 0.214.0_@opentelemetry+api@1.9.1
   '@opentelemetry/exporter-trace-otlp-http': 0.214.0_@opentelemetry+api@1.9.1
+  '@opentelemetry/resources': 2.6.1_@opentelemetry+api@1.9.1
   '@opentelemetry/sdk-metrics': 2.6.1_@opentelemetry+api@1.9.1
   '@opentelemetry/sdk-node': 0.214.0_@opentelemetry+api@1.9.1
+  '@opentelemetry/sdk-trace-base': 2.6.1_@opentelemetry+api@1.9.1
+  '@opentelemetry/semantic-conventions': 1.40.0
   '@prisma/client': 5.2.0_prisma@5.2.0
+  '@pyroscope/nodejs': 0.4.11
   axios: 1.5.0
   bcryptjs: 2.4.3
   cache-manager: 5.2.3
@@ -575,6 +588,18 @@ packages:
       colorspace: 1.1.4
       enabled: 2.0.0
       kuler: 2.0.0
+    dev: false
+
+  /@datadog/pprof/5.13.3:
+    resolution: {integrity: sha512-G25IicP7pc5CXmAfVz7nrIERsKK9hvPz6p7xsLTUwG4Qs+Zgd5KFedKCVsnvNasLc7l7OXQ6839ajowgQLWTyw==}
+    engines: {node: '>=16'}
+    requiresBuild: true
+    dependencies:
+      delay: 5.0.0
+      node-gyp-build: 3.9.0
+      p-limit: 3.1.0
+      pprof-format: 2.2.1
+      source-map: 0.7.6
     dev: false
 
   /@eslint-community/eslint-utils/4.4.0_eslint@8.48.0:
@@ -2935,6 +2960,27 @@ packages:
     resolution: {integrity: sha512-Vvn3zZrhQZkkBE8LSuW3em98c0FwgO4nxzv6OdSxPKJIEKY2bGbHn+mhGIPerzI4twdxaP8/0+06HBpwf345Lw==}
     dev: false
 
+  /@pyroscope/nodejs/0.4.11:
+    resolution: {integrity: sha512-hfLE72zc8toxC4UPgSPHxglHfFF9+62YqhqUC6LsK5pdaBQBKjqvIW9EFL6vp5c3lSs7ctjnLy2Rki9RCsqQ8g==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      express: ^4.0.0 || ^5.0.0
+      fastify: ^5.7.4
+    peerDependenciesMeta:
+      express:
+        optional: true
+      fastify:
+        optional: true
+    dependencies:
+      '@datadog/pprof': 5.13.3
+      debug: 4.4.3
+      p-limit: 3.1.0
+      regenerator-runtime: 0.14.1
+      source-map: 0.7.6
+    transitivePeerDependencies:
+      - supports-color
+    dev: false
+
   /@sinclair/typebox/0.27.8:
     resolution: {integrity: sha512-+Fj43pSMwJs4KRrH/938Uf+uAELIgVBmQzg/q1YG10djyfA3TnrU8N8XzqCh/okZdszqBQTZf96idMfE5lnwTA==}
     dev: true
@@ -4511,6 +4557,11 @@ packages:
     dependencies:
       clone: 1.0.4
     dev: true
+
+  /delay/5.0.0:
+    resolution: {integrity: sha512-ReEBKkIfe4ya47wlPYf/gu5ib6yUG0/Aez0JQZQz94kiWtRQvZIQbTiehsnwHvLSWJnQdhVeqYue7Id1dKr0qw==}
+    engines: {node: '>=10'}
+    dev: false
 
   /delayed-stream/1.0.0:
     resolution: {integrity: sha512-ZySD7Nf91aLB0RxL4KGrKHBXl7Eds1DAmEdcoVawXnLD7SDhpNgtuII2aAkg7a7QS41jxPSZ17p4VdGnMHk3MQ==}
@@ -6956,6 +7007,11 @@ packages:
     engines: {node: '>= 6.13.0'}
     dev: false
 
+  /node-gyp-build/3.9.0:
+    resolution: {integrity: sha512-zLcTg6P4AbcHPq465ZMFNXx7XpKKJh+7kkN699NiQWisR2uWYOWNWqRHAmbnmKiL4e9aLSlmy5U7rEMUXV59+A==}
+    hasBin: true
+    dev: false
+
   /node-int64/0.4.0:
     resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
     dev: true
@@ -7276,6 +7332,10 @@ packages:
       xtend: 4.0.2
     dev: false
 
+  /pprof-format/2.2.1:
+    resolution: {integrity: sha512-p4tVN7iK19ccDqQv8heyobzUmbHyds4N2FI6aBMcXz6y99MglTWDxIyhFkNaLeEXs6IFUEzT0zya0icbSLLY0g==}
+    dev: false
+
   /prelude-ls/1.1.2:
     resolution: {integrity: sha512-ESF23V4SKG6lVSGZgYNpbsiaAkdab6ZgOxe52p7+Kid3W3u3bxR4Vfd/o21dmN7jSt0IwgZ4v5MUd26FEtXE9w==}
     engines: {node: '>= 0.8.0'}
@@ -7585,6 +7645,10 @@ packages:
   /reflect-metadata/0.1.13:
     resolution: {integrity: sha512-Ts1Y/anZELhSsjMcU605fU9RE4Oi3p5ORujwbIKXfWa+0Zxs510Qrmrce5/Jowq3cHSZSJqBjypxmHarc+vEWg==}
 
+  /regenerator-runtime/0.14.1:
+    resolution: {integrity: sha512-dYnhHh0nJoMfnkZs6GmmhFknAGRrLznOu5nc9ML+EJxGvrx6H7teuevqVqCuPcPK//3eDrrjQhehXVx9cnkGdw==}
+    dev: false
+
   /require-directory/2.1.1:
     resolution: {integrity: sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==}
     engines: {node: '>=0.10.0'}
@@ -7852,6 +7916,11 @@ packages:
     resolution: {integrity: sha512-l3BikUxvPOcn5E74dZiq5BGsTb5yEwhaTSzccU6t4sDOH8NWJCstKO5QT2CvtFoK6F0saL7p9xHAqHOlCPJygA==}
     engines: {node: '>= 8'}
     dev: true
+
+  /source-map/0.7.6:
+    resolution: {integrity: sha512-i5uvt8C3ikiWeNZSVZNWcfZPItFQOsYTUAOkcUPGd8DqDy1uOUikjt5dG+uRlwyvR108Fb9DOd4GvXfT0N2/uQ==}
+    engines: {node: '>= 12'}
+    dev: false
 
   /split-ca/1.0.1:
     resolution: {integrity: sha512-Q5thBSxp5t8WPTTJQS59LrGqOZqOsrhDGDVm8azCqIBjSBd7nd9o2PM+mDulQQkh8h//4U6hFZnc/mul8t5pWQ==}

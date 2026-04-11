@@ -24,9 +24,9 @@ import { ProductsModule } from './products/products.module';
 import { ReleasesModule } from './releases/releases.module';
 import { ClientsModule } from './clients/clients.module';
 import { DashboardsModule } from './dashboards/dashboards.module';
-import { MetricsModule } from './lib/metrics/metrics.module';
-import { MetricsInterceptor } from './lib/metrics/metrics.interceptor';
-import { MetricsMiddleware } from './lib/metrics/metrics.middleware';
+import { ObservabilityModule } from './lib/observability/observability.module';
+import { ObservabilityInterceptor } from './lib/observability/observability.interceptor';
+import { ObservabilityMiddleware } from './lib/observability/observability.middleware';
 
 @Module({
   providers: [
@@ -37,7 +37,7 @@ import { MetricsMiddleware } from './lib/metrics/metrics.middleware';
     PrismaService,
     {
       provide: APP_INTERCEPTOR,
-      useClass: MetricsInterceptor,
+      useClass: ObservabilityInterceptor,
     },
   ],
   imports: [
@@ -59,7 +59,7 @@ import { MetricsMiddleware } from './lib/metrics/metrics.middleware';
     }),
     LoggerModule,
     PrismaModule,
-    MetricsModule,
+    ObservabilityModule,
     AuthModule,
     MailModule,
     HealthModule,
@@ -73,7 +73,7 @@ import { MetricsMiddleware } from './lib/metrics/metrics.middleware';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(MetricsMiddleware).forRoutes('*');
+    consumer.apply(ObservabilityMiddleware).forRoutes('*');
     consumer.apply(GlobalMiddleware).forRoutes('*');
   }
 }

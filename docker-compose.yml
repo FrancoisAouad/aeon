@@ -2,7 +2,7 @@ x-logging: &default-logging
   driver: loki
   options:
     loki-url: "http://host.docker.internal:3100/loki/api/v1/push"
-
+#TODO: image: grafana/grafana:12.4.2 image: prom/prometheus:v3.11.1 image: grafana/loki:3.7.1
 services:
   # ──────────────────────────────────────────────
   # OpenTelemetry Collector
@@ -230,11 +230,25 @@ services:
   #   restart: always
   #   user: "0"
 
+  # ──────────────────────────────────────────────
+  # Pyroscope for live monitoring of application performance
+  # ──────────────────────────────────────────────
+  pyroscope:
+    image: grafana/pyroscope:latest
+    container_name: pyroscope_c
+    ports:
+      - "4040:4040"
+    command:
+      - "server"
+    volumes:
+      - pyroscope_data:/var/lib/pyroscope
+
 volumes:
   pg18data:
   qdrant_storage:
   ollama_data:
   n8n_data:
+  pyroscope_data:
 networks:
   solaire-network:
     external: true

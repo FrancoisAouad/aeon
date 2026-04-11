@@ -69,6 +69,7 @@ export class AlarmsRepository extends Repository {
           awsAccountId: true,
           instance: true,
           state: true,
+          tenantId: true,
           severity: true,
           status: true,
           lastUpdated: true,
