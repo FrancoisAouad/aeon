@@ -3,6 +3,7 @@ import { Send, Loader2, Trash2, Moon, History, X } from 'lucide-react';
 import { useChatbot, Message } from './chatbot.hooks';
 import './chatbot.scss';
 
+//TODO: Remove scrolling from the chatbot page and update the chat prompt
 // ─── Sparkle Icon (light variant for gradient backgrounds) ────────────────────
 const SparkleIcon = memo<{ size?: number; className?: string; light?: boolean }>(
     ({ size = 18, className = '', light = false }) => (
