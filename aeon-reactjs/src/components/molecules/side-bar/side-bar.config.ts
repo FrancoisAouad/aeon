@@ -1,6 +1,6 @@
 import { Route } from '../../../configs/enums';
 import { sidebarIcons } from '../../../assets/sidebar-icons';
-import { SidebarItem } from '../../atoms/side-bar-link-item/side-bar-link-item-type';
+import type { SidebarItem } from './side-bar.types';
 
 export const sidebarItems: SidebarItem[] = [
   {
@@ -15,24 +15,12 @@ export const sidebarItems: SidebarItem[] = [
     route: Route.AWS_ALARMS,
     icon: sidebarIcons.aws_alarms,
   },
-  // {
-  //   text: 'Jira Tickets',
-  //   type: 'navigation',
-  //   route: Route.JIRA,
-  //   icon: sidebarIcons.jira,
-  // },
   {
     text: 'Inventory',
     type: 'navigation',
     route: Route.INVENTORY,
     icon: sidebarIcons.inventory,
   },
-  // {
-  //   text: 'Jenkins Builds',
-  //   type: 'navigation',
-  //   route: Route.JENKINS,
-  //   icon: sidebarIcons.jenkins,
-  // },
   {
     text: 'Astora',
     type: 'navigation',
@@ -64,7 +52,7 @@ export const sidebarItems: SidebarItem[] = [
       {
         text: 'Executions',
         type: 'navigation',
-        route: 'workflows/executions',
+        route: '/workflows/executions',
       },
       {
         text: 'Integrations',
@@ -73,12 +61,6 @@ export const sidebarItems: SidebarItem[] = [
       },
     ],
   },
-  // {
-  //   text: 'Infrastructure Composer',
-  //   type: 'navigation',
-  //   route: Route.COMPOSER,
-  //   icon: sidebarIcons.composer,
-  // },
   {
     text: 'Documentation',
     type: 'navigation',
