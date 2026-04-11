@@ -31,11 +31,11 @@ export const initObservability = () => {
   try {
     pyroscope.init({
       serverAddress: process.env.PYROSCOPE_URL || 'http://localhost:4040',
-      appName: serviceName,
+      appName: process.env.PYROSCOPE_APPLICATION_NAME,
       tags: {
         env,
         version,
-        service: serviceName,
+        service: process.env.PYROSCOPE_APPLICATION_NAME,
       },
     });
 

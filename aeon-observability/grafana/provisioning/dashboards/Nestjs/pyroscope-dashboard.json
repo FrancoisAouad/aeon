@@ -31,7 +31,7 @@
         {
           "datasource": "${DS_PYROSCOPE}",
           "profileTypeId": "wall:wall:nanoseconds:wall:nanoseconds",
-          "labelSelector": "{}",
+          "labelSelector": "{service_name=\"aeon-backend\"}",
           "queryType": "profile",
           "groupBy": []
         }
@@ -54,7 +54,7 @@
         {
           "datasource": "${DS_PYROSCOPE}",
           "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
-          "labelSelector": "{}",
+          "labelSelector": "{service_name=\"aeon-backend\"}",
           "queryType": "profile",
           "groupBy": []
         }
@@ -77,7 +77,7 @@
         {
           "datasource": "${DS_PYROSCOPE}",
           "profileTypeId": "memory:inuse_objects:count:space:bytes",
-          "labelSelector": "{}",
+          "labelSelector": "{service_name=\"aeon-backend\"}",
           "queryType": "profile",
           "groupBy": []
         }
@@ -100,7 +100,7 @@
         {
           "datasource": "${DS_PYROSCOPE}",
           "profileTypeId": "memory:inuse_space:bytes:space:bytes",
-          "labelSelector": "{}",
+          "labelSelector": "{service_name=\"aeon-backend\"}",
           "queryType": "profile",
           "groupBy": []
         }
@@ -123,7 +123,7 @@
         {
           "datasource": "${DS_PYROSCOPE}",
           "profileTypeId": "memory:alloc_objects:count:space:bytes",
-          "labelSelector": "{}",
+          "labelSelector": "{service_name=\"aeon-backend\"}",
           "queryType": "profile",
           "groupBy": []
         }
@@ -139,7 +139,7 @@
         {
           "datasource": "${DS_PYROSCOPE}",
           "profileTypeId": "memory:alloc_space:bytes:space:bytes",
-          "labelSelector": "{}",
+          "labelSelector": "{service_name=\"aeon-backend\"}",
           "queryType": "profile",
           "groupBy": []
         }
@@ -170,9 +170,9 @@
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
       "targets": [
-        { "expr": "nodejs_heap_size_used_bytes", "legendFormat": "Heap Used" },
-        { "expr": "nodejs_heap_size_total_bytes", "legendFormat": "Heap Total" },
-        { "expr": "process_resident_memory_bytes", "legendFormat": "RSS" }
+        { "expr": "nodejs_heap_size_used_bytes{job=\"aeon-backend\"}", "legendFormat": "Heap Used" },
+        { "expr": "nodejs_heap_size_total_bytes{job=\"aeon-backend\"}", "legendFormat": "Heap Total" },
+        { "expr": "process_resident_memory_bytes{job=\"aeon-backend\"}", "legendFormat": "RSS" }
       ],
       "title": "Memory Usage",
       "type": "timeseries"
@@ -193,8 +193,8 @@
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
       "targets": [
-        { "expr": "rate(process_cpu_user_seconds_total[5m])", "legendFormat": "User CPU" },
-        { "expr": "rate(process_cpu_system_seconds_total[5m])", "legendFormat": "System CPU" }
+        { "expr": "rate(process_cpu_user_seconds_total{job=\"aeon-backend\"}[5m])", "legendFormat": "User CPU" },
+        { "expr": "rate(process_cpu_system_seconds_total{job=\"aeon-backend\"}[5m])", "legendFormat": "System CPU" }
       ],
       "title": "CPU Usage",
       "type": "timeseries"
@@ -215,8 +215,8 @@
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
       "targets": [
-        { "expr": "nodejs_eventloop_lag_seconds", "legendFormat": "Event Loop Lag" },
-        { "expr": "nodejs_eventloop_lag_p99_seconds", "legendFormat": "p99" }
+        { "expr": "nodejs_eventloop_lag_seconds{job=\"aeon-backend\"}", "legendFormat": "Event Loop Lag" },
+        { "expr": "nodejs_eventloop_lag_p99_seconds{job=\"aeon-backend\"}", "legendFormat": "p99" }
       ],
       "title": "Event Loop Lag",
       "type": "timeseries"
@@ -238,7 +238,7 @@
       },
       "targets": [
         {
-          "expr": "rate(nodejs_gc_duration_seconds_sum[5m]) / rate(nodejs_gc_duration_seconds_count[5m])",
+          "expr": "rate(nodejs_gc_duration_seconds_sum{job=\"aeon-backend\"}[5m]) / rate(nodejs_gc_duration_seconds_count{job=\"aeon-backend\"}[5m])",
           "legendFormat": "{{ kind }}"
         }
       ],
@@ -261,7 +261,7 @@
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
       "targets": [
-        { "expr": "nodejs_heap_space_size_used_bytes", "legendFormat": "{{ space }}" }
+        { "expr": "nodejs_heap_space_size_used_bytes{job=\"aeon-backend\"}", "legendFormat": "{{ space }}" }
       ],
       "title": "V8 Heap Space Breakdown",
       "type": "timeseries"
