@@ -2,7 +2,7 @@ x-logging: &default-logging
   driver: loki
   options:
     loki-url: "http://host.docker.internal:3100/loki/api/v1/push"
-#TODO: image: grafana/grafana:12.4.2 image: prom/prometheus:v3.11.1 image: grafana/loki:3.7.1
+#TODO: image: grafana/grafana:12.4.2 image: prom/prometheus:v3.11.1 image: grafana/loki:3.7.1 + decouple file + optimize add networks and add frontend and chatbot
 services:
   # ──────────────────────────────────────────────
   # OpenTelemetry Collector
@@ -22,13 +22,13 @@ services:
     depends_on:
       - loki
       - prometheus
-      - tempo
     networks:
       default:
         aliases:
           - otel-collector
     restart: unless-stopped
     logging: *default-logging
+    user: "0"
 
   # ──────────────────────────────────────────────
   # NestJS API
@@ -240,19 +240,20 @@ services:
     user: "0"
 
 
-  tempo:
-    image: grafana/tempo:latest
-    container_name: tempo_c
-    command: 
-      "--config.file=/etc/tempo.yaml"
-    volumes:
-      - ./aeon-observability/tempo/tempo.yaml:/etc/tempo.yaml
-      - tempo_data:/var/tempo
-    ports:
-      - "3200:3200"   # Tempo API (Grafana hits this)
-      - "4317"        # OTLP gRPC (Collector hits this internally)
-    restart: unless-stopped
-    logging: *default-logging
+  # tempo:
+  #   image: grafana/tempo:latest
+  #   container_name: tempo_c
+  #   command: 
+  #     "--config.file=/etc/tempo.yaml"
+  #   volumes:
+  #     - ./aeon-observability/tempo/tempo.yaml:/etc/tempo.yaml
+  #     - tempo_data:/var/tempo
+  #   ports:
+  #     - "3200:3200"   # Tempo API (Grafana hits this)
+  #     - "4317"        # OTLP gRPC (Collector hits this internally)
+  #   restart: unless-stopped
+  #   logging: *default-logging
+  #   user: "0"
   # ──────────────────────────────────────────────
   # Pyroscope for live monitoring of application performance
   # ──────────────────────────────────────────────

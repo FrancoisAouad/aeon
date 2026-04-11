@@ -1,12 +1,3 @@
-/**
- * Application Bootstrap
- *
- * Order matters:
- *  1. initObservability() — hooks into Node.js before anything loads
- *  2. NestFactory.create() — boots the app with OTel already capturing
- *  3. app.listen() — starts HTTP server, triggers onModuleInit hooks
- *  4. initPrometheus() — starts the dedicated metrics server
- */
 import { initObservability } from './instrumentation';
 initObservability();
 
