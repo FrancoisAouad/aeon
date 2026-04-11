@@ -136,7 +136,7 @@ export const Login: React.FC = () => {
             ) : 'Sign in'}
           </button>
 
-          <p className="login__footnote">Aeon Monitoring Platform</p>
+          {/* <p className="login__footnote">Aeon Monitoring Platform</p> */}
         </form>
       </div>
     </div>

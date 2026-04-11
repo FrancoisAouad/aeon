@@ -6,13 +6,13 @@ import './pages-layout.scss';
 
 const PAGE_TITLES: Record<string, string> = {
   '/': '',
-  '/inventories': 'Inventory',
-  '/aws-alarms': 'CloudWatch Alarms',
-  '/astora': 'Astora',
-  '/products': 'Products',
-  '/workflows': 'Workflows',
-  '/workflows/integrations': 'Integrations',
-  '/docs': 'Documentation',
+  '/inventories': '',
+  '/aws-alarms': '',
+  '/astora': '',
+  '/products': '',
+  '/workflows': '',
+  '/workflows/integrations': '',
+  '/docs': '',
 };
 
 const getPageTitle = (pathname: string): string => {

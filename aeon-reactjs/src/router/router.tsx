@@ -28,10 +28,10 @@ export const AppRouter: React.FC = () => (
     <ToastContainer position="top-right" />
     <Routes>
       {/* ── Public ── */}
-      <Route element={<AuthLayout />}>
-        <Route path="/login" element={<Login />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-      </Route>
+      {/* <Route element={<AuthLayout />}> */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      {/* </Route> */}
 
       {/* ── Protected ── */}
       <Route element={<ProtectedRoute />}>

@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom';
-import './auth-layout.scss';
+// import './auth-layout.scss';
 
 
 export const AuthLayout: React.FC = () => (
