@@ -6,14 +6,19 @@ import { dbQueryDuration, dbQueryTotal, dbConnectionPoolSize } from '../metrics/
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   private poolMetricsInterval: NodeJS.Timer;
+  private initialized = false;
 
   public constructor(@Inject(Logger) private readonly logger: Logger) {
     super();
   }
 
   async onModuleInit() {
+    if (this.initialized) return;
+    this.initialized = true;
+
     try {
       await this.$connect();
+      await this.$queryRaw`SELECT 1`;
 
       this.$use(async (params, next) => {
         const end = dbQueryDuration.startTimer({
@@ -35,6 +40,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 
       this.startPoolMetrics();
     } catch (e) {
+      this.initialized = false;
       throw e;
     }
   }
@@ -69,7 +75,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 
   async checkDatabaseConnection() {
     try {
-      await this.onModuleInit();
+      await this.$queryRaw`SELECT 1`;
     } catch (e) {
       this.logger.error('Failed to connect to Database', { system: 'database' }, { err: e });
     }

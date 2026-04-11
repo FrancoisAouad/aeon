@@ -17,14 +17,30 @@ export class ProductsService {
     const options = handleAggregationOptions(query, {
       defaultSortKey: 'name',
       searchFields: ['name', 'version'],
+      maxLimit: 100,
     });
 
-    const [data, total] = await Promise.all([
-      this.repository.findMany(options.where, options.orderBy, options.skip, options.take),
-      this.repository.count(options.where),
-    ]);
+    const { where, orderBy, skip, take, page } = options;
+    const hasFilters = Object.keys(where).length > 0;
 
-    return { data, meta: { total, page: options.page, limit: options.take } };
+    let data: any[];
+    let total: number;
+
+    if (hasFilters) {
+      [data, total] = await Promise.all([this.repository.findMany(where, orderBy, skip, take), this.repository.count(where)]);
+    } else {
+      [data, total] = await Promise.all([this.repository.findMany(where, orderBy, skip, take), this.repository.estimatedCount('Product')]);
+    }
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit: take,
+        totalPages: Math.ceil(total / take),
+      },
+    };
   }
 
   async findOne(id: string) {

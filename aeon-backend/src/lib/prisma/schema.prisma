@@ -23,6 +23,9 @@ model User {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
+  @@index([role])
+  @@index([verified])
+  @@index([createdAt(sort: Desc)])
   @@schema("aeon")
 }
 
@@ -48,7 +51,7 @@ model Alarm {
   status       AlarmStatus @default(Enabled)
   lastUpdated  DateTime    @default(now()) @updatedAt
   createdAt    DateTime    @default(now())
-  
+
   clientId     String
   client       Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
@@ -56,6 +59,12 @@ model Alarm {
   incidents    Incident[]
 
   @@index([clientId, awsAccountId])
+  @@index([clientId, state])
+  @@index([clientId, severity])
+  @@index([createdAt(sort: Desc)])
+  @@index([state, severity])
+  @@index([status, state])
+  @@index([instance])
   @@schema("aeon")
 }
 
@@ -68,6 +77,8 @@ model AlarmEvent {
   toState   AlarmState
   timestamp DateTime   @default(now())
 
+  @@index([alarmId, timestamp(sort: Desc)])
+  @@index([toState, timestamp(sort: Desc)])
   @@schema("aeon")
 }
 
@@ -79,7 +90,7 @@ model Incident {
   severity      Severity       @default(WARNING)
   status        IncidentStatus @default(OPEN)
   type          IncidentType   @default(WARNING)
-  
+
   clientId      String
   client        Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
@@ -93,9 +104,13 @@ model Incident {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
-  @@index([clientId, createdAt])
-  @@index([status, createdAt])
+  @@index([clientId, createdAt(sort: Desc)])
+  @@index([clientId, status])
+  @@index([status, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc), type])
+  @@index([severity, status])
+  @@index([alarmId])
+  @@index([environmentId])
   @@schema("aeon")
 }
 
@@ -106,16 +121,15 @@ model ServiceAvailability {
   availability Float
   periodStart  DateTime
   periodEnd    DateTime
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   clientId     String
   client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@index([clientId, periodStart(sort: Desc)])
-  
-  @@index([serviceName, clientId])
-  
+  @@index([clientId, serviceName])
+  @@index([serviceName, periodStart(sort: Desc)])
   @@schema("aeon")
 }
 
@@ -126,10 +140,13 @@ model Product {
   version      String
   status       String
   releases     Release[]
-  environments Environment[] 
+  environments Environment[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
+  @@index([name])
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
   @@schema("aeon")
 }
 
@@ -140,10 +157,12 @@ model Release {
   type      String
   date      String
   status    String
-  
+
   productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
+  @@index([productId, status])
+  @@index([productId, date])
   @@schema("aeon")
 }
 
@@ -158,6 +177,7 @@ model Client {
   createdAt             DateTime              @default(now())
   updatedAt             DateTime              @updatedAt
 
+  @@index([createdAt(sort: Desc)])
   @@schema("aeon")
 }
 
@@ -169,10 +189,10 @@ model Environment {
   release     String?
   upgradeDate String?
   region      String
-  
+
   clientId    String
   client      Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  
+
   productId   String?
   product     Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
 
@@ -181,6 +201,10 @@ model Environment {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
+  @@index([clientId, type])
+  @@index([clientId, region])
+  @@index([productId])
+  @@index([createdAt(sort: Desc)])
   @@schema("aeon")
 }
 
@@ -197,11 +221,15 @@ model Resource {
   cost          Float       @default(0.0)
   taskCount     Int         @default(0)
   metadata      Json?
-  
+
   environmentId String
   environment   Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
   createdAt     DateTime    @default(now())
 
+  @@index([environmentId, status])
+  @@index([environmentId, type])
+  @@index([serverName])
+  @@index([status])
   @@schema("aeon")
 }
 
@@ -217,6 +245,11 @@ model Inventory {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
+  @@index([category])
+  @@index([inventoryStatus])
+  @@index([category, inventoryStatus])
+  @@index([name])
+  @@index([createdAt(sort: Desc)])
   @@schema("aeon")
 }
 

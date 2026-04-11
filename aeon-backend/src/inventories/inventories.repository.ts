@@ -58,4 +58,12 @@ export class InventoriesRepository extends Repository {
       take,
     });
   }
+  public async estimatedCount(tableName: string): Promise<number> {
+    const result = await this.prismaService.$queryRaw<any[]>`
+    SELECT reltuples::bigint AS estimate
+    FROM pg_class
+    WHERE relname = ${tableName}
+  `;
+    return Number(result[0]?.estimate || 0);
+  }
 }

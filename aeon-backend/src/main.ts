@@ -30,7 +30,7 @@ class App {
 
     /* Initialize Middleware */
     initMiddleware(app);
-
+    process.setMaxListeners(0);
     /* Start Application */
     await app.listen(config().app.port, () => {
       logger.info(`Application Listening on Port: ${config().app.port}`, { origin: 'system' });
