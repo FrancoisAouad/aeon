@@ -1,121 +1,162 @@
-/* eslint-disable prettier/prettier */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProductService } from './products.service';
 import { Product } from '../../global/global.interfaces';
 import { EToastType } from '../../global/global.enums';
 import { showToast } from '../../utils/common-utils';
-import './products.css';
+import './products.scss';
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+type ProductStatus = 'Released' | 'In Development' | 'Code Freeze';
+
+interface StatusConfig {
+    className: string;
+    icon: string;
+}
+
+const STATUS_MAP: Record<string, StatusConfig> = {
+    'Released': { className: 'badge--success', icon: '●' },
+    'In Development': { className: 'badge--info', icon: '◐' },
+    'Code Freeze': { className: 'badge--warning', icon: '■' },
+};
+
+const DEFAULT_STATUS: StatusConfig = { className: 'badge--info', icon: '○' };
+
+// ─── Product Card ─────────────────────────────────────────────────────────────
+const ProductCard = memo<{ product: Product; index: number; onClick: (id: string) => void }>(
+    ({ product, index, onClick }) => {
+        const status = STATUS_MAP[product.status] || DEFAULT_STATUS;
+
+        return (
+            <div
+                className="product-card"
+                style={{ animationDelay: `${index * 40}ms` }}
+                onClick={() => onClick(product.id)}
+                role="button"
+                tabIndex={0}
+                aria-label={`${product.name} — ${product.status}`}
+                onKeyDown={(e) => e.key === 'Enter' && onClick(product.id)}
+            >
+                <div className="product-card__content">
+                    <div className="product-card__top">
+                        <span className={`badge ${status.className}`}>
+                            {status.icon} {product.status}
+                        </span>
+                    </div>
+                    <h3 className="product-card__name">{product.name}</h3>
+                    <span className="product-card__version">v{product.version}</span>
+                </div>
+                <div className="product-card__footer">
+                    <span className="product-card__link">
+                        View details
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M5 12h14M12 5l7 7-7 7" />
+                        </svg>
+                    </span>
+                </div>
+            </div>
+        );
+    },
+);
+ProductCard.displayName = 'ProductCard';
+
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
+const ProductSkeleton = memo(() => (
+    <div className="products-grid">
+        {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="skeleton-card skeleton-card--product" style={{ animationDelay: `${i * 60}ms` }}>
+                <div className="skeleton-line skeleton-line--badge" />
+                <div className="skeleton-line skeleton-line--title" />
+                <div className="skeleton-line skeleton-line--sub" />
+            </div>
+        ))}
+    </div>
+));
+ProductSkeleton.displayName = 'ProductSkeleton';
+
+// ─── Empty State ──────────────────────────────────────────────────────────────
+const EmptyState = memo(() => (
+    <div className="empty-state">
+        <div className="empty-state__icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+            </svg>
+        </div>
+        <p className="empty-state__text">No products found in the registry</p>
+        <p className="empty-state__sub">Products will appear here once they are added to the system.</p>
+    </div>
+));
+EmptyState.displayName = 'EmptyState';
+
+// ─── Products Page ────────────────────────────────────────────────────────────
 export const ProductsPage: React.FC = () => {
     const navigate = useNavigate();
     const [products, setProducts] = useState<Product[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [total, setTotal] = useState<number>(0);
+    const [loading, setLoading] = useState(true);
+    const [total, setTotal] = useState(0);
 
-    // Fetch products on mount
-    useEffect(() => {
-        fetchProducts();
-    }, []);
-
-    const fetchProducts = async () => {
+    const fetchProducts = useCallback(async () => {
         setLoading(true);
         try {
-            /**
-             * The Service returns the full body: { data: Product[], meta: { total: number ... } }
-             */
             const result = await ProductService.getAll({
                 page: 1,
                 limit: 50,
                 sortBy: 'name',
-                sort: 'asc'
+                sort: 'asc',
             });
 
-            // Standardized extraction based on your Interceptor fix
-            if (result && result.data) {
+            if (result?.data) {
                 setProducts(result.data);
-                if (result.meta) setTotal(result.meta.total);
+                setTotal(result.meta?.total ?? result.data.length);
             } else {
-                // Fallback for raw arrays
-                const dataArray = Array.isArray(result) ? result : [];
-                setProducts(dataArray);
-                setTotal(dataArray.length);
+                const arr = Array.isArray(result) ? result : [];
+                setProducts(arr);
+                setTotal(arr.length);
             }
         } catch (error) {
-            console.error("Aeon Registry Sync Error:", error);
-            showToast(EToastType.ERROR, 'Failed to synchronize with Aeon Product Registry.');
+            console.error('Product fetch error:', error);
+            showToast(EToastType.ERROR, 'Failed to synchronize with Product Registry.');
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    const handleProductClick = (productId: string) => {
-        navigate(`/products/${productId}`);
-    };
+    useEffect(() => {
+        fetchProducts();
+    }, [fetchProducts]);
 
-    const getBadgeClass = (status: string) => {
-        switch (status) {
-            case 'Released':
-                return 'badge-healthy';
-            case 'In Development':
-                return 'badge-stable';
-            case 'Code Freeze':
-                return 'badge-building';
-            default:
-                return 'badge-dev';
-        }
-    };
+    const handleProductClick = useCallback(
+        (id: string) => navigate(`/products/${id}`),
+        [navigate],
+    );
 
     return (
-        <div className="portfolio-container">
-            <div className="portfolio-header">
-                <div className="flex justify-between items-center w-full">
-                    <div>
-                        <h1 className="portfolio-title">Products</h1>
-                        <div className="portfolio-subtitle">
-                            {total > 0 ? `${total} Active assets` : 'No assets'} in the Aeon ecosystem.
-                        </div>
-                    </div>
-                    <div className="flex gap-2">
-                        <button className="m-icon-btn" onClick={fetchProducts} title="Refresh Registry">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: '20px' }}>
-                                <polyline points="23 4 23 10 17 10"></polyline>
-                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                            </svg>
-                        </button>
-                    </div>
+        <div className="products-page">
+            <header className="products-page__topbar">
+                <div>
+                    <h1 className="products-page__title">Products</h1>
+                    <p className="products-page__subtitle">
+                        {total > 0 ? `${total} active assets` : 'No assets'} in the Aeon ecosystem
+                    </p>
                 </div>
-            </div>
+            </header>
 
             {loading ? (
-                <div className="m-empty-state" style={{ height: '300px' }}>
-                    <div className="text-subtle font-mono animate-pulse">Decrypting registry data...</div>
-                </div>
+                <ProductSkeleton />
+            ) : products.length === 0 ? (
+                <EmptyState />
             ) : (
-                <div className="portfolio-grid">
-                    {products.length === 0 ? (
-                        <div className="m-empty-state">No products found in the database.</div>
-                    ) : (
-                        products.map((product) => (
-                            <div
-                                key={product.id}
-                                className="product-card"
-                                onClick={() => handleProductClick(product.id)}
-                            >
-                                <div className="flex flex-column gap-1">
-                                    <h3 className="product-name">{product.name}</h3>
-                                    <div className="product-meta font-mono text-xs">v{product.version}</div>
-                                </div>
-
-                                <div className="flex flex-column items-end gap-2">
-                                    <span className={`status-badge ${getBadgeClass(product.status)}`}>
-                                        {product.status}
-                                    </span>
-
-                                </div>
-                            </div>
-                        ))
-                    )}
+                <div className="products-grid">
+                    {products.map((product, i) => (
+                        <ProductCard
+                            key={product.id}
+                            product={product}
+                            index={i}
+                            onClick={handleProductClick}
+                        />
+                    ))}
                 </div>
             )}
         </div>

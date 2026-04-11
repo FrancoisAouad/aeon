@@ -1,170 +1,198 @@
-/* eslint-disable prettier/prettier */
-import React, { useState, useEffect } from 'react';
-import { ChevronDown, ChevronRight, Server, Globe, Users, X, Cpu, HardDrive, Clock, TrendingUp, Eye } from 'lucide-react';
-import { ClientRowProps, EnvironmentRowProps, Resource, ResourceDetailDrawerProps, ResourceRowProps } from './client-matrix.interface';
-import { getStatusClasses } from './client-matrix.service';
-import { ClientsService } from './client.service';
+import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
+import {
+    ChevronDown,
+    ChevronRight,
+    Server,
+    Globe,
+    Users,
+    X,
+    Cpu,
+    HardDrive,
+    Clock,
+    TrendingUp,
+    Eye,
+} from 'lucide-react';
+import type {
+    Client,
+    Resource,
+    Environment,
+    ClientRowProps,
+    EnvironmentRowProps,
+    ResourceRowProps,
+    ResourceDetailDrawerProps,
+    ResourceStatus,
+} from './client-matrix.interface';
+import { getStatusConfig, deriveStatus } from './client-matrix.utils';
+import { ClientsService } from './client-matrix.service';
 import { EToastType } from '../../global/global.enums';
 import { showToast } from '../../utils/common-utils';
-import './client-matrix.css';
+import './client-matrix.scss';
 
-const DetailCard: React.FC<{ icon: React.FC<any>, label: string, value: string | undefined }> = ({ icon: Icon, label, value }) => (
-    <div className="detail-card">
-        <div className="label">
-            <Icon className="w-4 h-4" />
-            <span>{label}</span>
+// ─── Detail Card ──────────────────────────────────────────────────────────────
+const DetailCard = memo<{ icon: React.FC<any>; label: string; value: string | undefined }>(
+    ({ icon: Icon, label, value }) => (
+        <div className="detail-card">
+            <div className="detail-card__label">
+                <Icon size={16} />
+                <span>{label}</span>
+            </div>
+            <p className="detail-card__value">{value || 'N/A'}</p>
         </div>
-        <p className="value">{value || 'N/A'}</p>
-    </div>
+    ),
 );
+DetailCard.displayName = 'DetailCard';
 
-const ResourceDetailDrawer: React.FC<ResourceDetailDrawerProps> = ({ resource, onClose }) => {
-    if (!resource) {
-        return <div className="resource-detail-drawer"></div>;
-    }
+// ─── Resource Detail Drawer ───────────────────────────────────────────────────
+const ResourceDetailDrawer = memo<ResourceDetailDrawerProps>(({ resource, onClose }) => {
+    if (!resource) return null;
 
-    const statusClasses = getStatusClasses(resource.status || 'Healthy');
-    const drawerStateClass = resource ? 'resource-detail-drawer--open' : '';
+    const status = getStatusConfig(resource.status);
+    const metaEntries = Object.entries(resource.metadata || {});
 
     return (
-        <div className={`resource-detail-drawer ${drawerStateClass}`}>
-            <div className="overlay" onClick={onClose}></div>
+        <div className="drawer drawer--open">
+            <div className="drawer__overlay" onClick={onClose} role="presentation" />
 
-            <div className="drawer-panel">
-                <div className="h-full flex flex-col">
-                    <div className="drawer-header">
-                        <div>
-                            <h2>{resource.serverName}</h2>
-                            <span className={`status-badge ${statusClasses.className}`}>{resource.status}</span>
-                        </div>
-                        <button onClick={onClose} className="close-button">
-                            <X className="w-5 h-5" />
-                        </button>
+            <aside className="drawer__panel" role="dialog" aria-label={`Details for ${resource.serverName}`}>
+                <div className="drawer__header">
+                    <div>
+                        <h2 className="drawer__title">{resource.serverName}</h2>
+                        <span className={`badge ${status.className}`}>
+                            {status.icon} {resource.status}
+                        </span>
+                    </div>
+                    <button className="drawer__close" onClick={onClose} type="button" aria-label="Close">
+                        <X size={18} />
+                    </button>
+                </div>
+
+                <div className="drawer__content">
+                    <div className="detail-card-grid">
+                        <DetailCard icon={Cpu} label="Compute" value={resource.compute} />
+                        <DetailCard icon={HardDrive} label="Storage" value={resource.storage} />
+                        <DetailCard icon={Globe} label="IP Address" value={resource.ipAddress} />
+                        <DetailCard icon={Clock} label="Uptime" value={resource.uptime} />
                     </div>
 
-                    <div className="drawer-content space-y-8 overflow-y-auto">
-                        <div className="detail-card-grid">
-                            <DetailCard icon={Cpu} label="Compute" value={resource.compute} />
-                            <DetailCard icon={HardDrive} label="Storage" value={resource.storage} />
-                            <DetailCard icon={Globe} label="IP Address" value={resource.ipAddress} />
-                            <DetailCard icon={Clock} label="Uptime" value={resource.uptime} />
+                    <div className="drawer__section">
+                        <h3 className="drawer__section-title">Metadata & Configuration</h3>
+                        <div className="metadata-list">
+                            {metaEntries.length > 0 ? (
+                                metaEntries.map(([key, value]) => (
+                                    <div key={key} className="metadata-list__item">
+                                        <span className="metadata-list__key">{key}</span>
+                                        <span className="metadata-list__value">{String(value)}</span>
+                                    </div>
+                                ))
+                            ) : (
+                                <p className="metadata-list__empty">No metadata available.</p>
+                            )}
                         </div>
+                    </div>
 
-                        <div className="space-y-4">
-                            <h3 className="text-lg font-semibold border-b pb-2 text-gray-700">Metadata & Configuration</h3>
-                            <ul className="space-y-2 text-sm text-gray-600 bg-gray-50 p-4 rounded-lg">
-                                {/* Added fallback {} to prevent crash if DB metadata is null */}
-                                {Object.entries(resource.metadata || {}).length > 0 ? (
-                                    Object.entries(resource.metadata || {}).map(([key, value]) => (
-                                        <li key={key} className="flex justify-between">
-                                            <span className="font-medium text-gray-800">{key}:</span>
-                                            <span className="truncate">{String(value)}</span>
-                                        </li>
-                                    ))
-                                ) : (
-                                    <li className="text-gray-400 italic">No metadata available.</li>
-                                )}
-                            </ul>
+                    <div className="cost-card">
+                        <div className="cost-card__header">
+                            <TrendingUp size={18} />
+                            Monthly Cost Estimate
                         </div>
-
-                        <div className="cost-estimate">
-                            <h4>
-                                <TrendingUp className="w-5 h-5 mr-2" />
-                                Monthly Cost Estimate
-                            </h4>
-                            <p className="cost-value">${(resource.cost || 0).toFixed(2)}</p>
-                            <p className="text-xs text-indigo-500 mt-1">Based on last 30 days usage.</p>
-                        </div>
+                        <p className="cost-card__value">${(resource.cost || 0).toFixed(2)}</p>
+                        <p className="cost-card__note">Based on last 30 days usage.</p>
                     </div>
                 </div>
-            </div>
+            </aside>
         </div>
     );
-};
+});
+ResourceDetailDrawer.displayName = 'ResourceDetailDrawer';
 
-const ResourceRow: React.FC<ResourceRowProps> = ({ resource, onViewDetails }) => {
-    const statusClasses = getStatusClasses(resource.status);
+// ─── Resource Row ─────────────────────────────────────────────────────────────
+const ResourceRow = memo<ResourceRowProps>(({ resource, onViewDetails }) => {
+    const status = getStatusConfig(resource.status);
 
     return (
-        <tr className="resource-row">
-            <td className="w-[25%]">{resource.serverName}</td>
-            <td className="w-[10%]">{resource.type}</td>
-            <td className="w-[15%]">{resource.compute || '-'}</td>
-            <td className="w-[15%]">{resource.storage || '-'}</td>
-            <td className="w-[15%] hidden sm:table-cell">{resource.uptime || '-'}</td>
-            <td className="w-[10%] text-center">
-                <span className={`status-badge ${statusClasses.className}`}>
-                    {statusClasses.icon}
-                    {resource.status}
+        <tr className="matrix-table__row matrix-table__row--resource">
+            <td className="matrix-table__cell matrix-table__cell--name">{resource.serverName}</td>
+            <td className="matrix-table__cell">{resource.type}</td>
+            <td className="matrix-table__cell">{resource.compute || '—'}</td>
+            <td className="matrix-table__cell">{resource.storage || '—'}</td>
+            <td className="matrix-table__cell matrix-table__cell--hide-sm">{resource.uptime || '—'}</td>
+            <td className="matrix-table__cell matrix-table__cell--center">
+                <span className={`badge ${status.className}`}>
+                    {status.icon} {resource.status}
                 </span>
             </td>
-            <td className="w-[10%] text-right">
+            <td className="matrix-table__cell matrix-table__cell--actions">
                 <button
+                    className="view-btn"
                     onClick={() => onViewDetails(resource)}
-                    className="action-button"
-                    title="View Resource Details"
+                    type="button"
+                    aria-label={`View ${resource.serverName} details`}
                 >
-                    <Eye size={20} className="detail-icon" />
+                    <Eye size={16} />
                 </button>
             </td>
         </tr>
     );
-};
+});
+ResourceRow.displayName = 'ResourceRow';
 
-const EnvironmentRow: React.FC<EnvironmentRowProps> = ({ environment, onViewDetails }) => {
-    const [isExpanded, setIsExpanded] = useState(false);
+// ─── Environment Row ──────────────────────────────────────────────────────────
+const EnvironmentRow = memo<EnvironmentRowProps>(({ environment, onViewDetails }) => {
+    const [expanded, setExpanded] = useState(false);
 
     const resources = environment.resources || [];
-    const isCritical = resources.some((r: any) => r.status === 'Critical');
-    const isWarning = resources.some((r: any) => r.status === 'Warning') && !isCritical;
-    const envStatus: 'Healthy' | 'Warning' | 'Critical' = isCritical ? 'Critical' : (isWarning ? 'Warning' : 'Healthy');
-    const { className: statusClass } = getStatusClasses(envStatus);
+    const envStatus = deriveStatus(resources);
+    const status = getStatusConfig(envStatus);
+    const Chevron = expanded ? ChevronDown : ChevronRight;
+
+    const toggle = useCallback(() => setExpanded((prev) => !prev), []);
 
     return (
         <>
-            <tr className="environment-row" onClick={() => setIsExpanded(!isExpanded)}>
-                <td className="w-[35%]">
-                    <div className="env-info">
-                        {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                        <Server className="w-4 h-4" />
+            <tr className="matrix-table__row matrix-table__row--env" onClick={toggle}>
+                <td className="matrix-table__cell">
+                    <div className="matrix-table__expandable">
+                        <Chevron size={14} />
+                        <Server size={14} />
                         <span>{environment.name}</span>
-                        <span className="type-label">({environment.type})</span>
+                        <span className="matrix-table__type-label">({environment.type})</span>
                     </div>
                 </td>
-                <td className="w-[15%]">{environment.region}</td>
-                <td className="w-[15%]">{environment.release || '-'}</td>
-                <td className="w-[15%]">{environment.upgrade_date || environment.upgrade_date || '-'}</td>
-                <td className="w-[15%]">{resources.length}</td>
-                <td className="w-[20%]">
-                    <span className={`inline-block w-2.5 h-2.5 rounded-full mr-2 ${statusClass.replace('status-badge--', 'bg-status-')}`}></span>
-                    {envStatus}
+                <td className="matrix-table__cell">{environment.region}</td>
+                <td className="matrix-table__cell">{environment.release || '—'}</td>
+                <td className="matrix-table__cell">{environment.upgrade_date || '—'}</td>
+                <td className="matrix-table__cell">{resources.length}</td>
+                <td className="matrix-table__cell">
+                    <span className={`badge ${status.className}`}>
+                        {status.icon} {envStatus}
+                    </span>
                 </td>
-                <td className="w-[15%] text-right">
-                    <span className={`status-badge ${statusClass}`}>{environment.type}</span>
+                <td className="matrix-table__cell matrix-table__cell--actions">
+                    <span className={`badge ${status.className}`}>{environment.type}</span>
                 </td>
             </tr>
 
-            {isExpanded && resources.length > 0 && (
+            {expanded && resources.length > 0 && (
                 <tr>
-                    <td colSpan={7} className="p-0 border-b-4 border-indigo-100">
-                        <div className="nested-content">
-                            <h4 className="text-lg font-semibold mb-3 text-gray-700">Resources:</h4>
-                            <div className="overflow-x-auto">
-                                <table className="resource-table w-full">
+                    <td colSpan={7} className="matrix-table__nested-cell">
+                        <div className="matrix-table__nested">
+                            <h4 className="matrix-table__nested-title">Resources</h4>
+                            <div className="matrix-table__nested-scroll">
+                                <table className="matrix-table matrix-table--inner">
                                     <thead>
                                         <tr>
-                                            <th className="text-left">Resource Name</th>
-                                            <th className="text-left">Type</th>
-                                            <th className="text-left">Compute</th>
-                                            <th className="text-left">Storage</th>
-                                            <th className="text-left hidden sm:table-cell">Uptime</th>
-                                            <th className="text-center">Status</th>
-                                            <th></th>
+                                            <th className="matrix-table__head">Resource Name</th>
+                                            <th className="matrix-table__head">Type</th>
+                                            <th className="matrix-table__head">Compute</th>
+                                            <th className="matrix-table__head">Storage</th>
+                                            <th className="matrix-table__head matrix-table__head--hide-sm">Uptime</th>
+                                            <th className="matrix-table__head matrix-table__head--center">Status</th>
+                                            <th className="matrix-table__head" />
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {resources.map((resource: any) => (
-                                            <ResourceRow key={resource.id} resource={resource} onViewDetails={onViewDetails} />
+                                        {resources.map((r) => (
+                                            <ResourceRow key={r.id} resource={r} onViewDetails={onViewDetails} />
                                         ))}
                                     </tbody>
                                 </table>
@@ -175,62 +203,73 @@ const EnvironmentRow: React.FC<EnvironmentRowProps> = ({ environment, onViewDeta
             )}
         </>
     );
-};
+});
+EnvironmentRow.displayName = 'EnvironmentRow';
 
-const ClientRow: React.FC<ClientRowProps> = ({ client, onViewDetails }) => {
-    const [isExpanded, setIsExpanded] = useState(false);
+// ─── Client Row ───────────────────────────────────────────────────────────────
+const ClientRow = memo<ClientRowProps>(({ client, onViewDetails }) => {
+    const [expanded, setExpanded] = useState(false);
 
     const environments = client.environments || [];
-    const allResources = environments.flatMap((e: any) => e.resources || []);
 
-    const criticalCount = allResources.filter((r: any) => r.status === 'Critical').length;
-    const warningCount = allResources.filter((r: any) => r.status === 'Warning').length;
+    const { allResources, criticalCount, warningCount, overallStatus } = useMemo(() => {
+        const all = environments.flatMap((e) => e.resources || []);
+        const critical = all.filter((r) => r.status === 'Critical').length;
+        const warning = all.filter((r) => r.status === 'Warning').length;
+        const overall: ResourceStatus = critical > 0 ? 'Critical' : warning > 0 ? 'Warning' : 'Healthy';
+        return { allResources: all, criticalCount: critical, warningCount: warning, overallStatus: overall };
+    }, [environments]);
 
-    const overallStatus: 'Healthy' | 'Warning' | 'Critical' =
-        criticalCount > 0 ? 'Critical' : (warningCount > 0 ? 'Warning' : 'Healthy');
+    const status = getStatusConfig(overallStatus);
+    const Chevron = expanded ? ChevronDown : ChevronRight;
 
-    const { className: statusClass, icon: StatusIcon } = getStatusClasses(overallStatus);
+    const statusLabel = criticalCount > 0
+        ? `${criticalCount} Critical`
+        : warningCount > 0
+            ? `${warningCount} Warning`
+            : 'Healthy';
+
+    const toggle = useCallback(() => setExpanded((prev) => !prev), []);
 
     return (
         <>
-            <tr className="client-row" onClick={() => setIsExpanded(!isExpanded)}>
-                <td className="w-[30%] cursor-pointer">
-                    <div className="client-info flex items-center gap-2">
-                        {isExpanded ? <ChevronDown className="w-5 h-5 text-gray-500" /> : <ChevronRight className="w-5 h-5 text-gray-500" />}
-                        <Users className="w-5 h-5 text-indigo-500" />
-                        <span className="name font-semibold text-gray-800">{client.name}</span>
+            <tr className="matrix-table__row matrix-table__row--client" onClick={toggle}>
+                <td className="matrix-table__cell">
+                    <div className="matrix-table__expandable">
+                        <Chevron size={16} />
+                        <Users size={16} className="matrix-table__icon--accent" />
+                        <span className="matrix-table__client-name">{client.name}</span>
                     </div>
                 </td>
-                <td className="w-[15%] text-gray-600">{environments.length}</td>
-                <td className="w-[15%] text-gray-600">{allResources.length}</td>
-                <td className="w-[25%]">
-                    <span className={`status-badge ${statusClass}`}>
-                        {StatusIcon}
-                        {criticalCount > 0 ? `${criticalCount} Critical` : (warningCount > 0 ? `${warningCount} Warning` : 'Healthy')}
+                <td className="matrix-table__cell">{environments.length}</td>
+                <td className="matrix-table__cell">{allResources.length}</td>
+                <td className="matrix-table__cell">
+                    <span className={`badge ${status.className}`}>
+                        {status.icon} {statusLabel}
                     </span>
                 </td>
             </tr>
 
-            {isExpanded && environments.length > 0 && (
+            {expanded && environments.length > 0 && (
                 <tr>
-                    <td colSpan={4} className="p-0 border-b-4 border-indigo-100 bg-gray-50">
-                        <div className="nested-content p-4">
-                            <h4 className="text-sm font-bold tracking-wider text-gray-500 uppercase mb-3">Environments</h4>
-                            <div className="overflow-x-auto bg-white rounded-lg shadow-sm border border-gray-100">
-                                <table className="environment-table w-full">
-                                    <thead className="bg-gray-50 border-b border-gray-100 text-xs text-gray-500 uppercase">
+                    <td colSpan={4} className="matrix-table__nested-cell">
+                        <div className="matrix-table__nested">
+                            <h4 className="matrix-table__nested-title">Environments</h4>
+                            <div className="matrix-table__nested-scroll">
+                                <table className="matrix-table matrix-table--inner">
+                                    <thead>
                                         <tr>
-                                            <th className="text-left p-3">Name</th>
-                                            <th className="text-left p-3">Region</th>
-                                            <th className="text-left p-3">Release</th>
-                                            <th className="text-left p-3">Upgrade Date</th>
-                                            <th className="text-left p-3">Resources</th>
-                                            <th className="text-left p-3">Status</th>
-                                            <th className="text-right p-3">Type</th>
+                                            <th className="matrix-table__head">Name</th>
+                                            <th className="matrix-table__head">Region</th>
+                                            <th className="matrix-table__head">Release</th>
+                                            <th className="matrix-table__head">Upgrade Date</th>
+                                            <th className="matrix-table__head">Resources</th>
+                                            <th className="matrix-table__head">Status</th>
+                                            <th className="matrix-table__head" />
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {environments.map((env: any) => (
+                                        {environments.map((env) => (
                                             <EnvironmentRow key={env.id} environment={env} onViewDetails={onViewDetails} />
                                         ))}
                                     </tbody>
@@ -240,101 +279,112 @@ const ClientRow: React.FC<ClientRowProps> = ({ client, onViewDetails }) => {
                     </td>
                 </tr>
             )}
-            {isExpanded && environments.length === 0 && (
+
+            {expanded && environments.length === 0 && (
                 <tr>
-                    <td colSpan={4} className="p-4 text-center text-gray-400 italic bg-gray-50">
+                    <td colSpan={4} className="matrix-table__empty-nested">
                         No environments configured for this client.
                     </td>
                 </tr>
             )}
         </>
     );
-};
+});
+ClientRow.displayName = 'ClientRow';
 
-// THE FIX: Component now accepts productId as an optional prop
+// ─── Empty State ──────────────────────────────────────────────────────────────
+const MatrixEmpty = memo(() => (
+    <div className="matrix-empty">
+        <div className="matrix-empty__icon">
+            <Server size={32} />
+        </div>
+        <p className="matrix-empty__text">No client infrastructure data found</p>
+        <p className="matrix-empty__sub">Data will appear here once clients and environments are configured.</p>
+    </div>
+));
+MatrixEmpty.displayName = 'MatrixEmpty';
+
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
+const MatrixSkeleton = memo(() => (
+    <div className="matrix-skeleton">
+        {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="skeleton-line skeleton-line--row" style={{ animationDelay: `${i * 60}ms` }} />
+        ))}
+    </div>
+));
+MatrixSkeleton.displayName = 'MatrixSkeleton';
+
+// ─── Client Matrix ────────────────────────────────────────────────────────────
 export const ClientMatrix: React.FC<{ productId?: string }> = ({ productId }) => {
-    const [clients, setClients] = useState<any[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
+    const [clients, setClients] = useState<Client[]>([]);
+    const [loading, setLoading] = useState(true);
     const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
 
-    useEffect(() => {
-        fetchClients();
-        // THE FIX: Re-fetch if productId changes
-    }, [productId]);
-
-    const fetchClients = async () => {
+    const fetchClients = useCallback(async () => {
         setLoading(true);
         try {
-            // THE FIX: Pass productId to the service API call
             const result = await ClientsService.getAll({
                 page: 1,
                 limit: 100,
-                productId: productId
+                productId,
             });
 
-            if (result && result.data) {
+            if (result?.data) {
                 setClients(result.data);
             } else if (Array.isArray(result)) {
                 setClients(result);
             }
         } catch (error) {
-            console.error("Client Matrix Sync Error:", error);
-            showToast(EToastType.ERROR, 'Failed to map infrastructure data.');
+            console.error('Client matrix fetch error:', error);
+            showToast(EToastType.ERROR, 'Failed to load infrastructure data.');
         } finally {
             setLoading(false);
         }
-    };
+    }, [productId]);
 
-    const onViewDetails = (resource: Resource) => {
+    useEffect(() => {
+        fetchClients();
+    }, [fetchClients]);
+
+    const handleViewDetails = useCallback((resource: Resource) => {
         setSelectedResource(resource);
-    };
+    }, []);
 
-    if (loading) {
-        return (
-            <div className="client-matrix-container p-8 text-center text-gray-500 font-mono animate-pulse">
-                <Server className="w-8 h-8 mx-auto mb-4 text-indigo-300" />
-                Mapping Cloud Infrastructure...
-            </div>
-        );
-    }
+    const handleCloseDrawer = useCallback(() => {
+        setSelectedResource(null);
+    }, []);
 
     return (
-        <div className="client-matrix-container">
-            <div className="flex justify-between items-center mb-6">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Infrastructure Matrix</h1>
-                </div>
+        <div className="client-matrix">
+            <header className="client-matrix__header">
+                <h2 className="client-matrix__title">Infrastructure Matrix</h2>
+            </header>
 
-            </div>
-
-            {clients.length === 0 ? (
-                <div className="p-12 text-center bg-white rounded-lg border border-gray-200 text-gray-500">
-                    No client infrastructure data found in the database.
-                </div>
+            {loading ? (
+                <MatrixSkeleton />
+            ) : clients.length === 0 ? (
+                <MatrixEmpty />
             ) : (
-                <div className="client-matrix-table-wrapper bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                    <table className="client-matrix-table w-full">
-                        <thead className="bg-gray-50 border-b border-gray-200">
+                <div className="table-card">
+                    <table className="matrix-table">
+                        <thead>
                             <tr>
-                                <th className="text-left p-4 font-semibold text-gray-600">Client Name</th>
-                                <th className="text-left p-4 font-semibold text-gray-600">Environments</th>
-                                <th className="text-left p-4 font-semibold text-gray-600">Total Resources</th>
-                                <th className="text-left p-4 font-semibold text-gray-600">Overall Health</th>
+                                <th className="matrix-table__head">Client Name</th>
+                                <th className="matrix-table__head">Environments</th>
+                                <th className="matrix-table__head">Total Resources</th>
+                                <th className="matrix-table__head">Overall Health</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100">
-                            {clients.map(client => (
-                                <ClientRow key={client.id} client={client} onViewDetails={onViewDetails} />
+                        <tbody>
+                            {clients.map((client) => (
+                                <ClientRow key={client.id} client={client} onViewDetails={handleViewDetails} />
                             ))}
                         </tbody>
                     </table>
                 </div>
             )}
 
-            <ResourceDetailDrawer
-                resource={selectedResource}
-                onClose={() => setSelectedResource(null)}
-            />
+            <ResourceDetailDrawer resource={selectedResource} onClose={handleCloseDrawer} />
         </div>
     );
 };

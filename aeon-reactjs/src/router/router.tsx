@@ -8,7 +8,7 @@ import { NotFound } from '../pages/not-found/not-found';
 import { InventoryPage } from '../pages/inventory/inventory';
 import { AwsAlarmsPage } from '../pages/aws-alarms/aws-alarms';
 import { ProductsPage } from '../pages/products/products';
-import { ProductDetail } from '../pages/products-details/products-details';
+import { ProductDetail } from '../pages/product-detail/product-detail';
 import { ProtectedRoute } from './protected-route';
 import { AuthLayout } from './layouts/auth-layout';
 import { PagesLayout } from './layouts/pages-layout';

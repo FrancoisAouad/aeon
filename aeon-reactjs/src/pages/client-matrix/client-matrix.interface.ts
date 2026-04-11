@@ -1,38 +1,25 @@
-export interface EnvironmentRowProps {
-  environment: Environment;
-  onViewDetails: (resource: Resource) => void;
-}
-export interface ClientRowProps {
-  client: Client;
-  onViewDetails: (resource: Resource) => void;
-}
+export type ResourceStatus = 'Healthy' | 'Warning' | 'Critical';
+export type ResourceType = 'EC2' | 'RDS' | 'ALB';
+export type EnvironmentName = 'Development' | 'UAT' | 'Pre-Prod' | 'SIT' | 'Production';
+export type EnvironmentType = 'EC2' | 'ECS Cluster';
 
-export interface ResourceRowProps {
-  resource: Resource;
-  onViewDetails: (resource: Resource) => void;
-}
-
-export interface ResourceDetailDrawerProps {
-  resource: Resource | null;
-  onClose: () => void;
-}
 export interface Resource {
   id: string;
   serverName: string;
-  type: 'EC2' | 'RDS' | 'ALB';
-  compute: string; // e.g., '4 vCPU / 16GB'
-  storage: string; // e.g., '500 GB (EBS)'
+  type: ResourceType;
+  compute: string;
+  storage: string;
   ipAddress: string;
   uptime: string;
-  status: 'Healthy' | 'Warning' | 'Critical';
-  cost: number; // Monthly cost estimate
+  status: ResourceStatus;
+  cost: number;
   metadata: Record<string, string>;
 }
 
 export interface Environment {
   id: string;
-  name: 'Development' | 'UAT' | 'Pre-Prod' | 'SIT' | 'Production';
-  type: 'EC2' | 'ECS Cluster';
+  name: EnvironmentName;
+  type: EnvironmentType;
   region: string;
   upgrade_date?: string;
   release?: string;
@@ -43,4 +30,24 @@ export interface Client {
   id: string;
   name: string;
   environments: Environment[];
+}
+
+export interface ResourceRowProps {
+  resource: Resource;
+  onViewDetails: (resource: Resource) => void;
+}
+
+export interface EnvironmentRowProps {
+  environment: Environment;
+  onViewDetails: (resource: Resource) => void;
+}
+
+export interface ClientRowProps {
+  client: Client;
+  onViewDetails: (resource: Resource) => void;
+}
+
+export interface ResourceDetailDrawerProps {
+  resource: Resource | null;
+  onClose: () => void;
 }
