@@ -1,0 +1,482 @@
+// ─── Client Matrix ────────────────────────────────────────────────────────────
+// Uses the same design tokens as the dashboard (:root vars from home.scss)
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes slide-in {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.client-matrix {
+  animation: fade-up 400ms var(--ease-out) both;
+}
+
+.client-matrix__header {
+  margin-bottom: 18px;
+}
+
+.client-matrix__title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--c-text-primary);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+// ─── Table Card ───────────────────────────────────────────────────────────────
+.table-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+// ─── Matrix Table ─────────────────────────────────────────────────────────────
+.matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  &--inner {
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+}
+
+.matrix-table__head {
+  text-align: left;
+  padding: 12px 20px;
+  background: var(--c-bg);
+  color: var(--c-text-muted);
+  font-size: 0.73rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--c-border);
+
+  &--center { text-align: center; }
+
+  &--hide-sm {
+    @media (max-width: 768px) { display: none; }
+  }
+}
+
+.matrix-table__row {
+  transition: background 100ms var(--ease-out);
+
+  &:not(:last-child) .matrix-table__cell {
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  &--client {
+    cursor: pointer;
+
+    &:hover { background: rgba(99, 102, 241, 0.02); }
+  }
+
+  &--env {
+    cursor: pointer;
+    background: var(--c-bg);
+
+    &:hover { background: rgba(99, 102, 241, 0.04); }
+  }
+
+  &--resource {
+    &:hover { background: rgba(99, 102, 241, 0.02); }
+  }
+}
+
+.matrix-table__cell {
+  padding: 14px 20px;
+  font-size: 0.85rem;
+  color: var(--c-text-secondary);
+  vertical-align: middle;
+
+  &--name {
+    font-weight: 600;
+    color: var(--c-text-primary);
+  }
+
+  &--center { text-align: center; }
+  &--actions { text-align: right; }
+
+  &--hide-sm {
+    @media (max-width: 768px) { display: none; }
+  }
+}
+
+.matrix-table__expandable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  svg { color: var(--c-text-muted); }
+}
+
+.matrix-table__icon--accent {
+  color: var(--c-indigo) !important;
+}
+
+.matrix-table__client-name {
+  font-weight: 700;
+  color: var(--c-text-primary);
+}
+
+.matrix-table__type-label {
+  font-size: 0.73rem;
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+
+.matrix-table__nested-cell {
+  padding: 0;
+  border-bottom: 3px solid var(--c-indigo-soft) !important;
+}
+
+.matrix-table__nested {
+  padding: 16px 20px;
+  background: var(--c-surface);
+}
+
+.matrix-table__nested-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--c-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 12px;
+}
+
+.matrix-table__nested-scroll {
+  overflow-x: auto;
+}
+
+.matrix-table__empty-nested {
+  padding: 24px 20px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--c-text-muted);
+  font-style: italic;
+  background: var(--c-bg);
+}
+
+// ─── Badges ───────────────────────────────────────────────────────────────────
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+
+  &--success { background: var(--c-green-soft); color: var(--c-green); }
+  &--warning { background: var(--c-amber-soft); color: var(--c-amber); }
+  &--danger  { background: var(--c-red-soft);   color: var(--c-red); }
+  &--info    { background: var(--c-indigo-soft); color: var(--c-indigo); }
+}
+
+// ─── View Button ──────────────────────────────────────────────────────────────
+.view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  color: var(--c-text-muted);
+  cursor: pointer;
+  transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
+
+  &:hover {
+    background: var(--c-indigo-soft);
+    color: var(--c-indigo);
+  }
+}
+
+// ─── Drawer ───────────────────────────────────────────────────────────────────
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  &__overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.4);
+    animation: fade-in 200ms var(--ease-out) both;
+  }
+
+  &__panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 420px;
+    background: var(--c-surface);
+    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12);
+    animation: slide-in 300ms var(--ease-out) both;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  &__header {
+    padding: 20px;
+    border-bottom: 1px solid var(--c-border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--c-text-primary);
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  &__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    border-radius: 50%;
+    color: var(--c-text-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
+
+    &:hover {
+      background: var(--c-bg);
+      color: var(--c-text-primary);
+    }
+  }
+
+  &__content {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  &__section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__section-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--c-text-primary);
+    margin: 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--c-border);
+  }
+}
+
+// ─── Detail Cards Grid ────────────────────────────────────────────────────────
+.detail-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.detail-card {
+  padding: 14px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+
+  &__label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--c-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+
+    svg { color: var(--c-indigo); }
+  }
+
+  &__value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--c-text-primary);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// ─── Metadata List ────────────────────────────────────────────────────────────
+.metadata-list {
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &__item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    gap: 12px;
+  }
+
+  &__key {
+    font-weight: 600;
+    color: var(--c-text-primary);
+    flex-shrink: 0;
+  }
+
+  &__value {
+    color: var(--c-text-secondary);
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__empty {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--c-text-muted);
+    font-style: italic;
+  }
+}
+
+// ─── Cost Card ────────────────────────────────────────────────────────────────
+.cost-card {
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--c-indigo-soft);
+  border: 1px solid var(--c-indigo-mid);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--c-indigo);
+    margin-bottom: 8px;
+  }
+
+  &__value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--c-text-primary);
+    margin: 0;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__note {
+    font-size: 0.73rem;
+    color: var(--c-indigo);
+    margin: 4px 0 0;
+  }
+}
+
+// ─── Empty State ──────────────────────────────────────────────────────────────
+.matrix-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  animation: fade-up 400ms var(--ease-out) both;
+
+  &__icon {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--c-indigo-soft);
+    border-radius: 14px;
+    color: var(--c-indigo);
+    margin-bottom: 16px;
+  }
+
+  &__text {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--c-text-primary);
+    margin: 0 0 4px;
+  }
+
+  &__sub {
+    font-size: 0.78rem;
+    color: var(--c-text-muted);
+    margin: 0;
+    max-width: 320px;
+  }
+}
+
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
+.matrix-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeleton-line {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+
+  &--row {
+    height: 52px;
+    width: 100%;
+    border-radius: var(--radius-sm);
+  }
+}
+
+// ─── Reduced motion ───────────────────────────────────────────────────────────
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

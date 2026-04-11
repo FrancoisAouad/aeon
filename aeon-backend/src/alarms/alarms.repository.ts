@@ -13,26 +13,26 @@ export class AlarmsRepository extends Repository {
   }
 
   public async count(where: Prisma.AlarmWhereInput): Promise<number> {
-    return await this.prismaService.alarm.count({ where });
+    return this.prismaService.alarm.count({ where });
   }
 
   public async findOne(whereOptions: Prisma.AlarmWhereUniqueInput, selectOptions?: Prisma.AlarmSelect<DefaultArgs>): Promise<AlarmEntity | null> {
-    return await this.prismaService.alarm.findUnique({
+    return this.prismaService.alarm.findUnique({
       where: whereOptions,
       select: selectOptions,
     });
   }
 
   public async create(data: Prisma.AlarmCreateInput): Promise<AlarmEntity> {
-    return await this.prismaService.alarm.create({ data });
+    return this.prismaService.alarm.create({ data });
   }
 
   public async update(whereOptions: Prisma.AlarmWhereUniqueInput, data: Prisma.AlarmUpdateInput): Promise<AlarmEntity> {
-    return await this.prismaService.alarm.update({ where: whereOptions, data });
+    return this.prismaService.alarm.update({ where: whereOptions, data });
   }
 
   public async delete(whereOptions: Prisma.AlarmWhereUniqueInput): Promise<AlarmEntity> {
-    return await this.prismaService.alarm.delete({ where: whereOptions });
+    return this.prismaService.alarm.delete({ where: whereOptions });
   }
 
   public async findMany(
@@ -41,7 +41,7 @@ export class AlarmsRepository extends Repository {
     skip: number,
     take: number,
   ): Promise<AlarmEntity[]> {
-    return await this.prismaService.alarm.findMany({
+    return this.prismaService.alarm.findMany({
       where: whereOptions,
       orderBy: orderByOptions,
       skip,
@@ -49,18 +49,67 @@ export class AlarmsRepository extends Repository {
     });
   }
 
+  public async findManyWithCount(
+    where: Prisma.AlarmWhereInput,
+    orderBy: Prisma.AlarmOrderByWithRelationInput,
+    skip: number,
+    take: number,
+  ): Promise<[AlarmEntity[], number]> {
+    return this.prismaService.$transaction([
+      this.prismaService.alarm.findMany({
+        where,
+        orderBy,
+        skip,
+        take,
+        select: {
+          id: true,
+          alarmName: true,
+          metricName: true,
+          threshold: true,
+          awsAccountId: true,
+          instance: true,
+          state: true,
+          severity: true,
+          status: true,
+          lastUpdated: true,
+          createdAt: true,
+          clientId: true,
+          client: { select: { id: true, name: true } },
+        },
+      }),
+      this.prismaService.alarm.count({ where }),
+    ]);
+  }
+
   public async deleteMany(whereOptions: Prisma.AlarmWhereInput): Promise<Prisma.BatchPayload> {
-    return await this.prismaService.alarm.deleteMany({ where: whereOptions });
+    return this.prismaService.alarm.deleteMany({ where: whereOptions });
   }
 
   public async createEvent(data: Prisma.AlarmEventUncheckedCreateInput): Promise<AlarmEventEntity> {
-    return await this.prismaService.alarmEvent.create({ data });
+    return this.prismaService.alarmEvent.create({ data });
   }
 
   public async findHistory(alarmId: string): Promise<AlarmEventEntity[]> {
-    return await this.prismaService.alarmEvent.findMany({
+    return this.prismaService.alarmEvent.findMany({
       where: { alarmId },
       orderBy: { timestamp: 'desc' },
     });
+  }
+
+  public async transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.prismaService.$transaction(fn);
+  }
+
+  /**
+   * Fast estimated count for unfiltered queries — uses PostgreSQL stats instead of COUNT(*)
+   * Accurate within ~5% for tables with regular autovacuum
+   */
+  public async estimatedCount(tableName: string): Promise<number> {
+    const result = await this.prismaService.$queryRaw<any[]>`
+    SELECT reltuples::bigint AS estimate
+    FROM pg_class
+    WHERE relname = ${tableName}
+  `;
+    return Number(result[0]?.estimate || 0);
   }
 }

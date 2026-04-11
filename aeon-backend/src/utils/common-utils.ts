@@ -2,66 +2,85 @@ import { Filter, Query } from '../global/global.interfaces';
 import values from '../config/default-values';
 import { PrismaSorting } from '../config/enums';
 
-/**
- * @interface AggregationConfig - Configuration to make the utility model-agnostic
- */
 interface AggregationConfig {
   defaultSortKey: string;
   searchFields: string[];
+  maxLimit?: number;
 }
 
 /**
  * @function handleAggregationOptions - Orchestrates pagination, filtering, and sorting logic
- * @description Maps frontend Query parameters to Prisma-compatible database options
+ * @description Maps frontend Query parameters to Prisma-compatible database options.
+ * Enforces a hard ceiling on `take` to prevent full-table scans on large datasets.
  */
-export const handleAggregationOptions = (options: Query, config: AggregationConfig = { defaultSortKey: 'createdAt', searchFields: [] }): any => {
+export const handleAggregationOptions = (
+  options: Query,
+  config: AggregationConfig = { defaultSortKey: 'createdAt', searchFields: [], maxLimit: 100 },
+): any => {
   const { search, sortBy, sort, limit, filter } = options;
 
-  // 1. Pagination Calculation
-  // We handle both 'page' and 'skip' to support different frontend implementations
+  const maxLimit = config.maxLimit ?? 100;
+
+  // 1. Pagination — enforce ceiling
   const page = options.page ? Math.max(1, Number(options.page)) : 1;
-  const take = limit ? Math.max(1, Number(limit)) : 10;
+  const take = limit ? Math.min(Math.max(1, Number(limit)), maxLimit) : 10;
   const skip = (page - 1) * take;
 
-  // 2. Dynamic Filtering Logic
-  let where = {};
+  // 2. Deep pagination guard — reject skip > 10,000 to prevent slow offset scans
+  if (skip > 10000) {
+    return {
+      where: { id: 'BLOCKED_DEEP_PAGINATION' },
+      orderBy: { [config.defaultSortKey]: PrismaSorting.DESC },
+      skip: 0,
+      take: 0,
+      page,
+    };
+  }
+
+  // 3. Dynamic filtering
+  let where: any = {};
   if (filter) {
     try {
       const filterObj = JSON.parse(filter);
       where = createFilteringWhereClauseObject(filterObj);
-    } catch (e) {
-      where = {}; // Fallback for malformed JSON
+    } catch {
+      where = {};
     }
   }
 
-  // 3. Global Search Implementation (Case-Insensitive)
+  // 4. Search — use startsWith for short queries (index-friendly), contains for 3+ chars
   if (search && config.searchFields.length > 0) {
-    where['OR'] = config.searchFields.map((field) => ({
-      [field]: { contains: search, mode: 'insensitive' },
-    }));
+    const trimmed = search.trim();
+    if (trimmed.length > 0) {
+      const mode = 'insensitive';
+      // Short searches use startsWith (B-tree friendly)
+      // Longer searches use contains (trigram index friendly)
+      const matchType = trimmed.length < 3 ? 'startsWith' : 'contains';
+      where['OR'] = config.searchFields.map((field) => ({
+        [field]: { [matchType]: trimmed, mode },
+      }));
+    }
   }
 
-  // 4. Dynamic Sorting Logic
+  // 5. Sorting — whitelist validation
   const finalSortBy = sortBy && values().allowedSortingFields.includes(sortBy) ? sortBy : config.defaultSortKey;
-
   const sortValue = sort && sort.toLowerCase() === 'asc' ? PrismaSorting.ASC : PrismaSorting.DESC;
-
   const orderBy = { [finalSortBy]: sortValue };
 
   return { where, orderBy, skip, take, page };
 };
 
 /**
- * @function createFilteringWhereClauseObject - Recursively builds Prisma where clauses
- * @description Automatically detects strings for partial matches and objects for ranges
+ * @function createFilteringWhereClauseObject - Builds Prisma where clauses from filter object
+ * @description Whitelists operations and sanitizes input to prevent injection
  */
 const createFilteringWhereClauseObject = (filter: Filter) => {
-  const whereClause = {};
+  const whereClause: any = {};
 
   Object.keys(filter).forEach((key) => {
     const value = filter[key];
 
-    // Handle Range/Numeric Filters (gt, lt, btw)
+    // Range/numeric filters
     if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
       const operation = Object.keys(value)[0].toLowerCase();
       if (values().allowedOperations.includes(operation)) {
@@ -70,22 +89,22 @@ const createFilteringWhereClauseObject = (filter: Filter) => {
       }
     }
 
-    // Handle String Filters (Case Insensitive Partial Match)
+    // String filters — use startsWith for short values, contains for longer
     if (typeof value === 'string') {
-      whereClause[key] = { contains: value, mode: 'insensitive' };
+      const trimmed = value.trim();
+      if (trimmed.length === 0) return;
+      const matchType = trimmed.length < 3 ? 'startsWith' : 'contains';
+      whereClause[key] = { [matchType]: trimmed, mode: 'insensitive' };
       return;
     }
 
-    // Default: Direct Match
+    // Direct match
     whereClause[key] = value;
   });
 
   return whereClause;
 };
 
-/**
- * @function generateNumericValueFilter - Handles range and comparison operations for database queries
- */
 const generateNumericValueFilter = (operationObj: any, operation: string) => {
   switch (operation) {
     case 'gt':

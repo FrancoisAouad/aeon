@@ -8,12 +8,12 @@ import { NotFound } from '../pages/not-found/not-found';
 import { InventoryPage } from '../pages/inventory/inventory';
 import { AwsAlarmsPage } from '../pages/aws-alarms/aws-alarms';
 import { ProductsPage } from '../pages/products/products';
-import { ProductDetail } from '../pages/products-details/products-details';
+import { ProductDetail } from '../pages/product-detail/product-detail';
 import { ProtectedRoute } from './protected-route';
 import { AuthLayout } from './layouts/auth-layout';
 import { PagesLayout } from './layouts/pages-layout';
 import { DocsViewer } from '../pages/documentation/documentation';
-import { OllamaPage } from '../pages/ollama/ollama';
+import { ChatbotPage } from '../pages/chatbot/chatbot';
 import 'react-toastify/dist/ReactToastify.css';
 // --- Placeholder Pages ---
 const JiraPage = () => <h1>Jira Tickets Page (WIP)</h1>;
@@ -51,7 +51,7 @@ export const AppRouter = () => {
             {/* 4. Other Sidebar Items */}
             {/* <Route path="/jira" element={<JiraPage />} /> */}
             {/* <Route path="/jenkins" element={<JenkinsPage />} /> */}
-            <Route path="/astora" element={<OllamaPage />} />
+            <Route path="/astora" element={<ChatbotPage />} />
             <Route path="/workflows" element={<WorkflowsPage />} />
             <Route path="/workflows/integrations" element={<WorkflowsIntegration />} />
             {/* <Route path="/composer" element={<InfrastructureComposerPage />} /> */}

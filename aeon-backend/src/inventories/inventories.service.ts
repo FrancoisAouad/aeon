@@ -11,17 +11,14 @@ export class InventoriesService {
 
   public async create(body: CreateInventoryDto): Promise<Success> {
     try {
-      // Basic logic to determine status if not provided
       if (!body.inventoryStatus) {
         body.inventoryStatus = body.quantity === 0 ? 'Out of Stock' : body.quantity < 10 ? 'Low Stock' : 'In Stock';
       }
 
       await this.inventoriesRepository.create(body as any);
-
-      // FIXED: Removed 'message' to strictly match the Success interface
       return { success: true };
     } catch (err) {
-      this.logger.error(`Create Error`, { service: 'InventoriesService' }, { err });
+      this.logger.error('Create Error', { service: 'InventoriesService' }, { err });
       throw new ConflictException('SKU might already exist or data is invalid.');
     }
   }
@@ -30,14 +27,23 @@ export class InventoriesService {
     const options = handleAggregationOptions(query, {
       defaultSortKey: 'name',
       searchFields: ['name', 'sku', 'category'],
+      maxLimit: 100,
     });
 
     const { orderBy, skip, take, where, page } = options;
+    const hasFilters = Object.keys(where).length > 0;
 
-    const [data, total] = await Promise.all([
-      this.inventoriesRepository.findMany(where, orderBy, skip, take),
-      this.inventoriesRepository.count(where),
-    ]);
+    let data: any[];
+    let total: number;
+
+    if (hasFilters) {
+      [data, total] = await Promise.all([this.inventoriesRepository.findMany(where, orderBy, skip, take), this.inventoriesRepository.count(where)]);
+    } else {
+      [data, total] = await Promise.all([
+        this.inventoriesRepository.findMany(where, orderBy, skip, take),
+        this.inventoriesRepository.estimatedCount('Inventory'),
+      ]);
+    }
 
     return {
       data: data || [],
@@ -61,18 +67,15 @@ export class InventoriesService {
       const current = await this.inventoriesRepository.findOne({ id });
       if (!current) throw new NotFoundException('Inventory item not found');
 
-      // Auto-calculate status on quantity update
       let newStatus = body.inventoryStatus || current.inventoryStatus;
       if (body.quantity !== undefined) {
         newStatus = body.quantity === 0 ? 'Out of Stock' : body.quantity < 10 ? 'Low Stock' : 'In Stock';
       }
 
       await this.inventoriesRepository.update({ id }, { ...body, inventoryStatus: newStatus as string });
-
-      // FIXED
       return { success: true };
     } catch (err) {
-      this.logger.error(`Update Error`, { service: 'InventoriesService' }, { err });
+      this.logger.error('Update Error', { service: 'InventoriesService' }, { err });
       throw new ConflictException('Failed to update inventory item');
     }
   }
@@ -80,22 +83,16 @@ export class InventoriesService {
   public async delete(id: string): Promise<Success> {
     try {
       await this.inventoriesRepository.delete({ id });
-
-      // FIXED
       return { success: true };
     } catch (err) {
       throw new NotFoundException('Item not found or already deleted');
     }
   }
 
-  /**
-   * @function deleteMany - Bulk deletes records after verifying existence
-   */
   public async deleteMany(body: DeleteManyInventoriesDto): Promise<Success> {
     try {
       const { ids } = body;
 
-      // Check if records exist
       const count = await this.inventoriesRepository.count({
         id: { in: ids },
       });
@@ -104,7 +101,6 @@ export class InventoriesService {
         throw new NotFoundException('No matching records found to delete');
       }
 
-      // Execute bulk delete
       await this.inventoriesRepository.deleteMany({
         id: { in: ids },
       });
@@ -112,8 +108,7 @@ export class InventoriesService {
       return { success: true };
     } catch (err) {
       if (err instanceof NotFoundException) throw err;
-
-      this.logger.error(`Bulk Delete Error`, { service: 'InventoriesService' }, { err });
+      this.logger.error('Bulk Delete Error', { service: 'InventoriesService' }, { err });
       throw new ConflictException('Failed to perform bulk deletion');
     }
   }

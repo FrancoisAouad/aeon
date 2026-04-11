@@ -9,33 +9,46 @@ export class ClientsRepository extends Repository {
   }
 
   public async count(where: any): Promise<number> {
-    return await this.prismaService.client.count({ where });
+    return this.prismaService.client.count({ where });
   }
 
   public async findMany(where: any, orderBy: any, skip: number, take: number): Promise<any[]> {
-    // Extract the productId if it was passed in the 'where' clause from the Service
     const productId = where?.environments?.some?.productId;
 
-    return await this.prismaService.client.findMany({
+    return this.prismaService.client.findMany({
       where,
       orderBy,
       skip,
       take,
-      include: {
-        environments: {
-          // THE FIX: If a productId is being filtered, ONLY include the environments
-          // that belong to this specific product.
-          ...(productId ? { where: { productId } } : {}),
-          include: {
-            resources: true,
+      select: {
+        id: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: {
+            environments: true,
+            alarms: true,
+            incidents: true,
           },
+        },
+        environments: {
+          ...(productId ? { where: { productId } } : {}),
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            region: true,
+            productId: true,
+          },
+          take: 10,
         },
       },
     });
   }
 
   public async findOne(where: any): Promise<any> {
-    return await this.prismaService.client.findUnique({
+    return this.prismaService.client.findUnique({
       where,
       include: {
         environments: {
@@ -48,18 +61,27 @@ export class ClientsRepository extends Repository {
   }
 
   public async create(data: any): Promise<any> {
-    return await this.prismaService.client.create({ data });
+    return this.prismaService.client.create({ data });
   }
 
   public async update(where: any, data: any): Promise<any> {
-    return await this.prismaService.client.update({ where, data });
+    return this.prismaService.client.update({ where, data });
   }
 
   public async delete(where: any): Promise<any> {
-    return await this.prismaService.client.delete({ where });
+    return this.prismaService.client.delete({ where });
   }
 
   public async deleteMany(where: any): Promise<any> {
-    return await this.prismaService.client.deleteMany({ where });
+    return this.prismaService.client.deleteMany({ where });
+  }
+
+  public async estimatedCount(tableName: string): Promise<number> {
+    const result = await this.prismaService.$queryRaw<any[]>`
+    SELECT reltuples::bigint AS estimate
+    FROM pg_class
+    WHERE relname = ${tableName}
+  `;
+    return Number(result[0]?.estimate || 0);
   }
 }

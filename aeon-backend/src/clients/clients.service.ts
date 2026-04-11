@@ -10,27 +10,34 @@ export class ClientsService extends Service {
 
   public async findMany(query: any): Promise<any> {
     const { page = 1, limit = 10, search = '', productId } = query;
-    const skip = (Number(page) - 1) * Number(limit);
-    const take = Number(limit);
+    const take = Math.min(Math.max(1, Number(limit)), 100);
+    const skip = (Math.max(1, Number(page)) - 1) * take;
 
     const where: any = {};
 
-    if (search) {
-      where.name = { contains: search, mode: 'insensitive' };
-    }
-
-    // THE FIX: Filter clients who have an environment with this productId
-    if (productId) {
-      where.environments = {
-        some: {
-          productId: productId,
-        },
+    if (search && search.trim().length > 0) {
+      const trimmed = search.trim();
+      where.name = {
+        [trimmed.length < 3 ? 'startsWith' : 'contains']: trimmed,
+        mode: 'insensitive',
       };
     }
 
-    const orderBy = { createdAt: 'desc' };
+    if (productId) {
+      where.environments = { some: { productId } };
+    }
 
-    const [data, total] = await Promise.all([this.repository.findMany(where, orderBy, skip, take), this.repository.count(where)]);
+    const orderBy = { createdAt: 'desc' };
+    const hasFilters = Object.keys(where).length > 0;
+
+    let data: any[];
+    let total: number;
+
+    if (hasFilters) {
+      [data, total] = await Promise.all([this.repository.findMany(where, orderBy, skip, take), this.repository.count(where)]);
+    } else {
+      [data, total] = await Promise.all([this.repository.findMany(where, orderBy, skip, take), this.repository.estimatedCount('Client')]);
+    }
 
     return {
       data: data || [],
@@ -44,18 +51,18 @@ export class ClientsService extends Service {
   }
 
   async findOne(id: string) {
-    return await this.repository.findOne({ id });
+    return this.repository.findOne({ id });
   }
 
   async create(data: any) {
-    return await this.repository.create(data);
+    return this.repository.create(data);
   }
 
   async update(id: string, data: any) {
-    return await this.repository.update({ id }, data);
+    return this.repository.update({ id }, data);
   }
 
   async delete(id: string) {
-    return await this.repository.delete({ id });
+    return this.repository.delete({ id });
   }
 }

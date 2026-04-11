@@ -9,21 +9,34 @@ export class ProductsRepository extends Repository {
   }
 
   public async count(where: any): Promise<number> {
-    return await this.prismaService.product.count({ where });
+    return this.prismaService.product.count({ where });
   }
 
   public async findMany(where: any, orderBy: any, skip: number, take: number) {
-    return await this.prismaService.product.findMany({
+    return this.prismaService.product.findMany({
       where,
       orderBy,
       skip,
       take,
-      include: { releases: true },
+      select: {
+        id: true,
+        name: true,
+        version: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: {
+            releases: true,
+            environments: true,
+          },
+        },
+      },
     });
   }
 
   public async findOne(where: any) {
-    return await this.prismaService.product.findUnique({
+    return this.prismaService.product.findUnique({
       where,
       include: { releases: true },
     });
@@ -31,7 +44,7 @@ export class ProductsRepository extends Repository {
 
   public async create(data: any) {
     const { releases, ...productData } = data;
-    return await this.prismaService.product.create({
+    return this.prismaService.product.create({
       data: {
         ...productData,
         releases: releases ? { create: releases } : undefined,
@@ -40,14 +53,23 @@ export class ProductsRepository extends Repository {
   }
 
   public async update(where: any, data: any) {
-    return await this.prismaService.product.update({ where, data });
+    return this.prismaService.product.update({ where, data });
   }
 
   public async delete(where: any) {
-    return await this.prismaService.product.delete({ where });
+    return this.prismaService.product.delete({ where });
   }
 
   public async deleteMany(where: any) {
-    return await this.prismaService.product.deleteMany({ where });
+    return this.prismaService.product.deleteMany({ where });
+  }
+
+  public async estimatedCount(tableName: string): Promise<number> {
+    const result = await this.prismaService.$queryRaw<any[]>`
+    SELECT reltuples::bigint AS estimate
+    FROM pg_class
+    WHERE relname = ${tableName}
+  `;
+    return Number(result[0]?.estimate || 0);
   }
 }
