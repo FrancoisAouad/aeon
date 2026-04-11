@@ -1,305 +1,510 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Button } from 'primereact/button';
+import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
+import { Search, Download, Plus, Trash2, Pencil, Check, X, ChevronLeft, ChevronRight, AlertTriangle, Package } from 'lucide-react';
 import { InventoryService } from './inventory.service';
 import { InventoryItem } from '../../global/global.interfaces';
 import { EToastType } from '../../global/global.enums';
 import { showToast } from '../../utils/common-utils';
-import './inventory.css';
+import './inventory.scss';
 
-interface LazyTableState {
-  first: number; rows: number; page: number;
-  sortField: string; sortOrder: 1 | -1; globalFilter: string;
+// ─── Types ────────────────────────────────────────────────────────────────────
+type SortOrder = 1 | -1;
+
+interface LazyState {
+  page: number;
+  rows: number;
+  first: number;
+  sortField: string;
+  sortOrder: SortOrder;
+  search: string;
 }
 
-export const InventoryPage = () => {
-  // --- Grid & Selection State ---
-  const [loading, setLoading] = useState(false);
+const INITIAL_STATE: LazyState = {
+  page: 1,
+  rows: 10,
+  first: 0,
+  sortField: 'sku',
+  sortOrder: 1,
+  search: '',
+};
+
+const STATUS_OPTIONS = ['In Stock', 'Low Stock', 'Out of Stock'] as const;
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const formatCurrency = (val: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
+
+const getStatusClass = (status: string) => {
+  if (status === 'In Stock') return 'badge--success';
+  if (status === 'Low Stock') return 'badge--warning';
+  return 'badge--danger';
+};
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+const SortHeader = memo<{
+  label: string;
+  field: string;
+  active: string;
+  order: SortOrder;
+  onSort: (f: string) => void;
+  width?: string;
+}>(({ label, field, active, order, onSort, width }) => (
+  <th
+    className="inv-table__head inv-table__head--sortable"
+    onClick={() => onSort(field)}
+    style={width ? { width } : undefined}
+  >
+    <span>{label}</span>
+    <span className={`sort-icon ${active === field ? 'sort-icon--active' : ''}`}>
+      {active === field ? (order === 1 ? '↑' : '↓') : '↕'}
+    </span>
+  </th>
+));
+SortHeader.displayName = 'SortHeader';
+
+const TableSkeleton = memo(() => (
+  <tbody>
+    {Array.from({ length: 5 }, (_, i) => (
+      <tr key={i}>
+        {Array.from({ length: 8 }, (_, j) => (
+          <td key={j} className="inv-table__cell">
+            <div
+              className="skeleton-line"
+              style={{ width: `${40 + Math.random() * 50}%`, animationDelay: `${(i * 8 + j) * 30}ms` }}
+            />
+          </td>
+        ))}
+      </tr>
+    ))}
+  </tbody>
+));
+TableSkeleton.displayName = 'TableSkeleton';
+
+const EmptyState = memo(() => (
+  <tbody>
+    <tr>
+      <td colSpan={8} className="inv-table__empty">
+        <div className="inv-empty">
+          <Package size={24} />
+          <p>No inventory items found</p>
+        </div>
+      </td>
+    </tr>
+  </tbody>
+));
+EmptyState.displayName = 'EmptyState';
+
+// ─── Delete Modal ─────────────────────────────────────────────────────────────
+const DeleteModal = memo<{
+  count: number;
+  isDeleting: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}>(({ count, isDeleting, onClose, onConfirm }) => (
+  <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal modal--sm" onClick={(e) => e.stopPropagation()} role="alertdialog">
+      <div className="modal__body modal__body--centered">
+        <div className="modal__warning-icon">
+          <AlertTriangle size={24} />
+        </div>
+        <h3 className="modal__confirm-title">Delete {count} Item{count > 1 ? 's' : ''}</h3>
+        <p className="modal__confirm-text">
+          Are you sure you want to permanently delete{' '}
+          <strong>{count} selected item{count > 1 ? 's' : ''}</strong>? This action cannot be reversed.
+        </p>
+      </div>
+      <div className="modal__footer">
+        <button className="btn btn--ghost" onClick={onClose} type="button" disabled={isDeleting}>
+          Cancel
+        </button>
+        <button className="btn btn--danger" onClick={onConfirm} type="button" disabled={isDeleting}>
+          {isDeleting ? 'Deleting...' : 'Delete Items'}
+        </button>
+      </div>
+    </div>
+  </div>
+));
+DeleteModal.displayName = 'DeleteModal';
+
+// ─── Inventory Page ───────────────────────────────────────────────────────────
+export const InventoryPage: React.FC = () => {
   const [data, setData] = useState<InventoryItem[]>([]);
   const [totalRecords, setTotalRecords] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [params, setParams] = useState<LazyState>(INITIAL_STATE);
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
-
-  // --- Modal & Form State ---
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editFormData, setEditFormData] = useState<Partial<InventoryItem>>({});
-  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  const [editForm, setEditForm] = useState<Partial<InventoryItem>>({});
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const [lazyParams, setLazyParams] = useState<LazyTableState>({
-    first: 0, rows: 10, page: 1, sortField: 'sku', sortOrder: 1, globalFilter: ''
-  });
+  const totalPages = useMemo(
+    () => (totalRecords > 0 ? Math.ceil(totalRecords / params.rows) : 0),
+    [totalRecords, params.rows],
+  );
 
-  useEffect(() => { loadData(); }, [lazyParams]);
-
-  /**
-   * @function loadData - Fetches paginated inventory from the Aeon API
-   */
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const result = await InventoryService.getAll({
-        page: lazyParams.page, limit: lazyParams.rows, search: lazyParams.globalFilter,
-        sortBy: lazyParams.sortField, sort: lazyParams.sortOrder === 1 ? 'asc' : 'desc'
+        page: params.page,
+        limit: params.rows,
+        search: params.search,
+        sortBy: params.sortField,
+        sort: params.sortOrder === 1 ? 'asc' : 'desc',
       });
-      setData(result.data);
-      setTotalRecords(result.meta?.total || result.data.length);
-    } catch (e) {
-      showToast(EToastType.ERROR, 'Failed to synchronize inventory with backend.');
+      setData(result.data || []);
+      setTotalRecords(result.meta?.total ?? result.data?.length ?? 0);
+    } catch {
+      showToast(EToastType.ERROR, 'Failed to load inventory.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [params]);
 
-  // --- Sorting & Selection ---
-  const handleSort = (field: string) => {
-    const isAsc = lazyParams.sortField === field && lazyParams.sortOrder === 1;
-    setLazyParams(prev => ({ ...prev, sortField: field, sortOrder: isAsc ? -1 : 1 }));
-  };
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
-  const toggleSelection = (id: string) => {
-    setSelectedItems(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
-  };
+  // ── Sorting ─────────────────────────────────────────────────────────────────
+  const handleSort = useCallback((field: string) => {
+    setParams((prev) => ({
+      ...prev,
+      sortField: field,
+      sortOrder: prev.sortField === field && prev.sortOrder === 1 ? -1 : 1,
+    }));
+  }, []);
 
-  const toggleAll = () => {
-    if (selectedItems.length === data.length && data.length > 0) setSelectedItems([]);
-    else setSelectedItems(data.map(d => d.id));
-  };
+  // ── Search ──────────────────────────────────────────────────────────────────
+  const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setParams((prev) => ({ ...prev, search: e.target.value, page: 1, first: 0 }));
+  }, []);
 
-  // --- CRUD Operations ---
+  // ── Pagination ──────────────────────────────────────────────────────────────
+  const handleRowsChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
+    setParams((prev) => ({ ...prev, rows: Number(e.target.value), page: 1, first: 0 }));
+  }, []);
 
-  const handleEditClick = (item: InventoryItem) => {
+  const handlePrev = useCallback(() => {
+    setParams((prev) => ({ ...prev, page: prev.page - 1, first: prev.first - prev.rows }));
+  }, []);
+
+  const handleNext = useCallback(() => {
+    setParams((prev) => ({ ...prev, page: prev.page + 1, first: prev.first + prev.rows }));
+  }, []);
+
+  // ── Selection ───────────────────────────────────────────────────────────────
+  const toggleSelection = useCallback((id: string) => {
+    setSelectedItems((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
+  }, []);
+
+  const toggleAll = useCallback(() => {
+    setSelectedItems((prev) =>
+      prev.length === data.length && data.length > 0 ? [] : data.map((d) => d.id),
+    );
+  }, [data]);
+
+  // ── Inline Edit ─────────────────────────────────────────────────────────────
+  const handleEditClick = useCallback((item: InventoryItem) => {
     setEditingId(item.id);
-    setEditFormData({ ...item });
-  };
+    setEditForm({ ...item });
+  }, []);
 
-  const handleEditChange = (field: keyof InventoryItem, value: any) => {
-    setEditFormData(prev => ({ ...prev, [field]: value }));
-  };
+  const handleEditChange = useCallback((field: keyof InventoryItem, value: any) => {
+    setEditForm((prev) => ({ ...prev, [field]: value }));
+  }, []);
 
-  const saveEdit = async (id: string) => {
-    try {
-      await InventoryService.update(id, editFormData);
-      setData(data.map(d => d.id === id ? { ...d, ...editFormData } as InventoryItem : d));
-      setEditingId(null);
-      showToast(EToastType.SUCCESS, `Asset SKU ${editFormData.sku} updated successfully.`);
-    } catch (e) {
-      showToast(EToastType.ERROR, 'Update failed. Verify unique SKU constraints.');
-    }
-  };
+  const saveEdit = useCallback(
+    async (id: string) => {
+      try {
+        await InventoryService.update(id, editForm);
+        setData((prev) =>
+          prev.map((d) => (d.id === id ? ({ ...d, ...editForm } as InventoryItem) : d)),
+        );
+        setEditingId(null);
+        showToast(EToastType.SUCCESS, `Item ${editForm.sku} updated.`);
+      } catch {
+        showToast(EToastType.ERROR, 'Update failed.');
+      }
+    },
+    [editForm],
+  );
 
-  /**
-   * @function handleDeleteMany - Executes bulk decommission of selected assets
-   */
-  const handleDeleteMany = async () => {
+  const cancelEdit = useCallback(() => setEditingId(null), []);
+
+  // ── Bulk Delete ─────────────────────────────────────────────────────────────
+  const handleDeleteMany = useCallback(async () => {
     setIsDeleting(true);
     try {
       await InventoryService.deleteBatch(selectedItems);
-      showToast(EToastType.SUCCESS, `${selectedItems.length} items have been deleted.`);
+      showToast(EToastType.SUCCESS, `${selectedItems.length} items deleted.`);
       setSelectedItems([]);
-      setShowBulkDeleteDialog(false);
+      setShowDeleteModal(false);
       loadData();
-    } catch (e) {
-      showToast(EToastType.ERROR, 'Failed to delete the selected items.');
+    } catch {
+      showToast(EToastType.ERROR, 'Failed to delete items.');
     } finally {
       setIsDeleting(false);
     }
-  };
+  }, [selectedItems, loadData]);
 
-  // --- View Helpers ---
-  const exportCSV = () => {
+  // ── Export ──────────────────────────────────────────────────────────────────
+  const handleExport = useCallback(() => {
     const headers = ['SKU', 'Product Name', 'Category', 'Quantity', 'Unit Price', 'Status'];
-    const csvRows = data.map(i => [
-      i.sku, i.name, i.category, i.quantity, i.unitPrice, i.inventoryStatus
-    ].map(val => `"${val}"`).join(','));
-
-    const blob = new Blob([[headers.join(','), ...csvRows].join('\n')], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
+    const rows = data.map((i) =>
+      [i.sku, i.name, i.category, i.quantity, i.unitPrice, i.inventoryStatus]
+        .map((v) => `"${v}"`)
+        .join(','),
+    );
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `aeon_inventory_${new Date().toISOString().split('T')[0]}.csv`;
+    a.href = url;
+    a.download = `inventory_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
-  };
+    URL.revokeObjectURL(url);
+  }, [data]);
 
-  const getStatusSeverity = (status: string) => {
-    if (status === 'In Stock') return 'success';
-    if (status === 'Low Stock') return 'warning';
-    return 'danger';
-  };
-
-  const formatCurrency = (val: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
-  const totalPages = Math.ceil(totalRecords / lazyParams.rows);
-  const SortIcon = ({ field }: { field: string }) => (
-    <span className={`m-sort-icon ${lazyParams.sortField === field ? 'active' : 'inactive'}`}>
-      {lazyParams.sortField === field && lazyParams.sortOrder === -1 ? ' ↓' : ' ↑'}
-    </span>
-  );
+  // ── Pagination display ──────────────────────────────────────────────────────
+  const paginationInfo = useMemo(() => {
+    if (totalRecords === 0) return '0 records';
+    const start = Math.min(params.first + 1, totalRecords);
+    const end = Math.min(params.first + params.rows, totalRecords);
+    return `${start}–${end} of ${totalRecords.toLocaleString()}`;
+  }, [totalRecords, params.first, params.rows]);
 
   return (
-    <div className="m-layout">
-      <div className="m-card">
-        {/* --- Toolbar --- */}
-        <div className="m-toolbar">
-          <div className="flex-gap-2 align-items-center">
-            <div className="m-search-wrapper">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+    <div className="inv-page">
+      <header className="inv-page__topbar">
+        <div>
+          <h1 className="inv-page__title">Inventory</h1>
+          <p className="inv-page__subtitle">
+            {totalRecords > 0 ? `${totalRecords.toLocaleString()} items` : 'No items'} in stock
+          </p>
+        </div>
+      </header>
+
+      <div className="inv-card">
+        {/* Toolbar */}
+        <div className="inv-toolbar">
+          <div className="inv-toolbar__left">
+            <div className="inv-search">
+              <Search size={15} className="inv-search__icon" />
               <input
-                type="text" placeholder="Search..."
-                value={lazyParams.globalFilter}
-                onChange={(e) => setLazyParams({ ...lazyParams, globalFilter: e.target.value, page: 1, first: 0 })}
+                className="inv-search__input"
+                type="text"
+                placeholder="Search inventory..."
+                value={params.search}
+                onChange={handleSearch}
               />
             </div>
             {selectedItems.length > 0 && (
               <button
-                className="m-btn m-btn-danger shadow-1 flex align-items-center gap-2"
-                onClick={() => setShowBulkDeleteDialog(true)}
+                className="btn btn--danger"
+                onClick={() => setShowDeleteModal(true)}
+                type="button"
               >
-                <i className="pi pi-trash" />
-                Delete Selected ({selectedItems.length})
+                <Trash2 size={14} />
+                Delete ({selectedItems.length})
               </button>
             )}
           </div>
-          <div className="flex-gap-2">
-            <button className="m-btn m-btn-ghost" onClick={exportCSV}>
-              <i className="pi pi-download mr-2" />
+          <div className="inv-toolbar__right">
+            <button className="btn btn--ghost" onClick={handleExport} type="button">
+              <Download size={15} />
               Export
             </button>
-            <button className="m-btn m-btn-primary shadow-1" onClick={() => { }}>
-              <i className="pi pi-plus mr-2" />
+            <button className="btn btn--primary" type="button">
+              <Plus size={15} />
               Add Item
             </button>
           </div>
         </div>
 
-        {/* --- Data Grid --- */}
-        <div className="m-table-container">
-          <table className="m-table">
+        {/* Table */}
+        <div className="inv-table-wrap">
+          <table className="inv-table">
             <thead>
               <tr>
-                <th style={{ width: '40px', textAlign: 'center' }}>
-                  <input type="checkbox" className="m-checkbox" onChange={toggleAll} checked={data.length > 0 && selectedItems.length === data.length} />
+                <th className="inv-table__head inv-table__head--check" style={{ width: '40px' }}>
+                  <input
+                    type="checkbox"
+                    className="inv-checkbox"
+                    onChange={toggleAll}
+                    checked={data.length > 0 && selectedItems.length === data.length}
+                  />
                 </th>
-                <th style={{ width: '15%', cursor: 'pointer' }} onClick={() => handleSort('sku')}>SKU <SortIcon field="sku" /></th>
-                <th style={{ width: '25%', cursor: 'pointer' }} onClick={() => handleSort('name')}>Product Name <SortIcon field="name" /></th>
-                <th style={{ width: '15%', cursor: 'pointer' }} onClick={() => handleSort('category')}>Category <SortIcon field="category" /></th>
-                <th style={{ width: '10%', cursor: 'pointer' }} onClick={() => handleSort('quantity')}>QTY <SortIcon field="quantity" /></th>
-                <th style={{ width: '12%', cursor: 'pointer' }} onClick={() => handleSort('unitPrice')}>Unit Price <SortIcon field="unitPrice" /></th>
-                <th style={{ width: '13%', cursor: 'pointer' }} onClick={() => handleSort('inventoryStatus')}>Status <SortIcon field="inventoryStatus" /></th>
-                <th style={{ width: '10%', textAlign: 'center' }}>Actions</th>
+                <SortHeader label="SKU" field="sku" active={params.sortField} order={params.sortOrder} onSort={handleSort} width="13%" />
+                <SortHeader label="Product Name" field="name" active={params.sortField} order={params.sortOrder} onSort={handleSort} width="25%" />
+                <SortHeader label="Category" field="category" active={params.sortField} order={params.sortOrder} onSort={handleSort} width="15%" />
+                <SortHeader label="QTY" field="quantity" active={params.sortField} order={params.sortOrder} onSort={handleSort} width="8%" />
+                <SortHeader label="Unit Price" field="unitPrice" active={params.sortField} order={params.sortOrder} onSort={handleSort} width="12%" />
+                <SortHeader label="Status" field="inventoryStatus" active={params.sortField} order={params.sortOrder} onSort={handleSort} width="12%" />
+                <th className="inv-table__head inv-table__head--center" style={{ width: '10%' }}>
+                  Actions
+                </th>
               </tr>
             </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan={8} className="m-empty-state">Loading inventory catalog...</td></tr>
-              ) : data.length === 0 ? (
-                <tr><td colSpan={8} className="m-empty-state">No inventory matching current criteria.</td></tr>
-              ) : (
-                data.map((item) => {
+
+            {loading ? (
+              <TableSkeleton />
+            ) : data.length === 0 ? (
+              <EmptyState />
+            ) : (
+              <tbody>
+                {data.map((item) => {
                   const isEditing = editingId === item.id;
                   const isSelected = selectedItems.includes(item.id);
 
                   return (
-                    <tr key={item.id} className={isSelected ? 'selected-row' : ''}>
-                      <td style={{ textAlign: 'center' }}>
-                        <input type="checkbox" className="m-checkbox" checked={isSelected} onChange={() => toggleSelection(item.id)} />
+                    <tr
+                      key={item.id}
+                      className={`inv-table__row ${isSelected ? 'inv-table__row--selected' : ''}`}
+                    >
+                      <td className="inv-table__cell inv-table__cell--check">
+                        <input
+                          type="checkbox"
+                          className="inv-checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelection(item.id)}
+                        />
                       </td>
 
                       {isEditing ? (
                         <>
-                          <td><input className="m-input" value={editFormData.sku || ''} onChange={(e) => handleEditChange('sku', e.target.value)} /></td>
-                          <td><input className="m-input" value={editFormData.name || ''} onChange={(e) => handleEditChange('name', e.target.value)} /></td>
-                          <td><input className="m-input" value={editFormData.category || ''} onChange={(e) => handleEditChange('category', e.target.value)} /></td>
-                          <td><input type="number" className="m-input" value={editFormData.quantity || 0} onChange={(e) => handleEditChange('quantity', Number(e.target.value))} /></td>
-                          <td><input type="number" step="0.01" className="m-input" value={editFormData.unitPrice || 0} onChange={(e) => handleEditChange('unitPrice', Number(e.target.value))} /></td>
-                          <td>
-                            <select className="m-select" value={editFormData.inventoryStatus || ''} onChange={(e) => handleEditChange('inventoryStatus', e.target.value)}>
-                              <option value="In Stock">In Stock</option>
-                              <option value="Low Stock">Low Stock</option>
-                              <option value="Out of Stock">Out of Stock</option>
+                          <td className="inv-table__cell">
+                            <input
+                              className="inv-input"
+                              value={editForm.sku || ''}
+                              onChange={(e) => handleEditChange('sku', e.target.value)}
+                            />
+                          </td>
+                          <td className="inv-table__cell">
+                            <input
+                              className="inv-input"
+                              value={editForm.name || ''}
+                              onChange={(e) => handleEditChange('name', e.target.value)}
+                            />
+                          </td>
+                          <td className="inv-table__cell">
+                            <input
+                              className="inv-input"
+                              value={editForm.category || ''}
+                              onChange={(e) => handleEditChange('category', e.target.value)}
+                            />
+                          </td>
+                          <td className="inv-table__cell">
+                            <input
+                              className="inv-input"
+                              type="number"
+                              value={editForm.quantity ?? 0}
+                              onChange={(e) => handleEditChange('quantity', Number(e.target.value))}
+                            />
+                          </td>
+                          <td className="inv-table__cell">
+                            <input
+                              className="inv-input"
+                              type="number"
+                              step="0.01"
+                              value={editForm.unitPrice ?? 0}
+                              onChange={(e) => handleEditChange('unitPrice', Number(e.target.value))}
+                            />
+                          </td>
+                          <td className="inv-table__cell">
+                            <select
+                              className="inv-select"
+                              value={editForm.inventoryStatus || ''}
+                              onChange={(e) => handleEditChange('inventoryStatus', e.target.value)}
+                            >
+                              {STATUS_OPTIONS.map((s) => (
+                                <option key={s} value={s}>{s}</option>
+                              ))}
                             </select>
                           </td>
                         </>
                       ) : (
                         <>
-                          <td className="font-mono text-xs text-subtle">{item.sku}</td>
-                          <td className="font-medium text-main">{item.name}</td>
-                          <td className="text-subtle">{item.category}</td>
-                          <td className="font-mono">{item.quantity}</td>
-                          <td className="font-mono">{formatCurrency(item.unitPrice)}</td>
-                          <td>
-                            <span className={`m-badge m-badge-${getStatusSeverity(item.inventoryStatus)}`}>
+                          <td className="inv-table__cell inv-table__cell--mono">{item.sku}</td>
+                          <td className="inv-table__cell inv-table__cell--name">{item.name}</td>
+                          <td className="inv-table__cell inv-table__cell--muted">{item.category}</td>
+                          <td className="inv-table__cell inv-table__cell--mono">{item.quantity}</td>
+                          <td className="inv-table__cell inv-table__cell--mono">{formatCurrency(item.unitPrice)}</td>
+                          <td className="inv-table__cell">
+                            <span className={`badge ${getStatusClass(item.inventoryStatus)}`}>
                               {item.inventoryStatus}
                             </span>
                           </td>
                         </>
                       )}
 
-                      <td>
-                        <div className="m-actions" style={{ justifyContent: 'center' }}>
-                          {isEditing ? (
-                            <>
-                              <button className="m-icon-btn text-success" onClick={() => saveEdit(item.id)} title="Save changes">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                              </button>
-                              <button className="m-icon-btn text-subtle" onClick={() => setEditingId(null)} title="Discard changes">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                              </button>
-                            </>
-                          ) : (
-                            <button className="m-icon-btn" onClick={() => handleEditClick(item)} title="Edit Row">
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                      <td className="inv-table__cell inv-table__cell--actions">
+                        {isEditing ? (
+                          <>
+                            <button
+                              className="icon-btn icon-btn--success"
+                              onClick={() => saveEdit(item.id)}
+                              type="button"
+                              aria-label="Save"
+                            >
+                              <Check size={15} />
                             </button>
-                          )}
-                        </div>
+                            <button
+                              className="icon-btn"
+                              onClick={cancelEdit}
+                              type="button"
+                              aria-label="Cancel"
+                            >
+                              <X size={15} />
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            className="icon-btn"
+                            onClick={() => handleEditClick(item)}
+                            type="button"
+                            aria-label="Edit"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
+                })}
+              </tbody>
+            )}
           </table>
         </div>
 
-        {/* --- Pagination --- */}
-        <div className="m-pagination">
-          <span className="m-page-info">
-            {totalRecords === 0 ? '0 items total' : `${lazyParams.first + 1}–${Math.min(lazyParams.first + lazyParams.rows, totalRecords)} of ${totalRecords}`}
-          </span>
-          <div className="m-page-controls">
-            <select className="m-select" value={lazyParams.rows} onChange={(e) => setLazyParams({ ...lazyParams, rows: Number(e.target.value), page: 1, first: 0 })}>
+        {/* Pagination */}
+        <div className="inv-pagination">
+          <span className="inv-pagination__info">{paginationInfo}</span>
+          <div className="inv-pagination__controls">
+            <select className="inv-pagination__select" value={params.rows} onChange={handleRowsChange}>
               <option value={10}>10 / page</option>
               <option value={20}>20 / page</option>
               <option value={50}>50 / page</option>
             </select>
-            <div className="m-btn-group">
-              <button className="m-page-btn" disabled={lazyParams.page === 1} onClick={() => setLazyParams(p => ({ ...p, page: p.page - 1, first: p.first - p.rows }))}>Prev</button>
-              <button className="m-page-btn" disabled={lazyParams.page >= totalPages || totalRecords === 0} onClick={() => setLazyParams(p => ({ ...p, page: p.page + 1, first: p.first + p.rows }))}>Next</button>
+            <div className="inv-pagination__btns">
+              <button disabled={params.page <= 1} onClick={handlePrev} type="button" aria-label="Previous">
+                <ChevronLeft size={14} />
+              </button>
+              <span className="inv-pagination__page">{totalPages > 0 ? params.page : 0}</span>
+              <button disabled={params.page >= totalPages || totalRecords === 0} onClick={handleNext} type="button" aria-label="Next">
+                <ChevronRight size={14} />
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {showBulkDeleteDialog && (
-        <div className="m-modal-backdrop">
-          <div className="m-modal m-modal-sm">
-            <div className="m-modal-body pt-4 text-center">
-              <div className="m-warning-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                  <line x1="12" y1="9" x2="12" y2="13"></line>
-                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                </svg>
-              </div>
-              <h3 className="mt-4 mb-2">Batch Decommission</h3>
-              <p className="text-subtle text-sm line-height-tight">
-                Are you sure you want to permanently delete <strong>{selectedItems.length} items</strong>? This action cannot be reversed.
-              </p>
-            </div>
-            <div className="m-modal-footer dual-buttons">
-              <button className="m-btn m-btn-ghost w-full" onClick={() => setShowBulkDeleteDialog(false)}>Cancel</button>
-              <button className="m-btn m-btn-danger w-full" onClick={handleDeleteMany} disabled={isDeleting}>
-                {isDeleting ? 'Deleting...' : 'Delete Items'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Delete Modal */}
+      {showDeleteModal && (
+        <DeleteModal
+          count={selectedItems.length}
+          isDeleting={isDeleting}
+          onClose={() => setShowDeleteModal(false)}
+          onConfirm={handleDeleteMany}
+        />
       )}
     </div>
   );
