@@ -1,49 +1,39 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from '../../components/molecules/side-bar/side-bar';
 import { TopNavBar } from '../../components/molecules/top-bar/top-bar';
-import './pages-layout.css';
+import './pages-layout.scss';
 
-const getTitleFromPath = (pathname: string): string => {
-  if (pathname === '/') return '';
-  if (pathname === '/inventories') return 'Inventory';
-  if (pathname === '/aws-alarms') return 'CloudWatch Alarms';
-  if (pathname === '/metrics') return 'System Metrics';
-  if (pathname === '/jira') return 'Jira Tickets';
-  if (pathname === '/jenkins') return 'Jenkins Builds';
-  if (pathname === '/astora') return 'Astora';
-  if (pathname === '/products') return 'Products';
-  if (pathname === '/workflows') return 'Workflows';
-  if (pathname === '/composer') return 'Infrastructure Composer';
+const PAGE_TITLES: Record<string, string> = {
+  '/': '',
+  '/inventories': '',
+  '/aws-alarms': '',
+  '/astora': '',
+  '/products': '',
+  '/workflows': '',
+  '/workflows/integrations': '',
+  '/docs': '',
+};
+
+const getPageTitle = (pathname: string): string => {
+  if (PAGE_TITLES[pathname] !== undefined) return PAGE_TITLES[pathname];
   if (pathname.startsWith('/products/')) return 'Product Details';
   return 'Aeon Portal';
 };
 
-export const PagesLayout = () => {
-  const [selectedPage, setSelectedPage] = useState(0);
+export const PagesLayout: React.FC = () => {
   const location = useLocation();
-  const pageTitle = useMemo(() => getTitleFromPath(location.pathname), [location.pathname]);
+  const pageTitle = useMemo(() => getPageTitle(location.pathname), [location.pathname]);
 
   return (
-    // Full-viewport shell — sidebar sits fixed on the left, everything else
-    // flows in the area to the right of it.
-    <div className="layout">
-
-      {/* PrimeReact sidebar — stays fixed at left: 0, width: 60px */}
-      <Sidebar onPressItem={setSelectedPage} selectedPage={selectedPage} />
-
-      {/* Content column — occupies the space right of the sidebar */}
-      <div className="layout__content">
-
-        {/* TopNavBar is fixed (left: 60px via SCSS) so we need a spacer
-            of the same height to stop page content from sliding under it */}
+    <div className="app-layout">
+      <Sidebar />
+      <div className="app-layout__content">
         <TopNavBar pageTitle={pageTitle} />
-        <div className="layout__topbar-spacer" aria-hidden="true" />
-
-        <main className="layout__main">
+        <div className="app-layout__topbar-spacer" aria-hidden="true" />
+        <main className="app-layout__main">
           <Outlet />
         </main>
-
       </div>
     </div>
   );

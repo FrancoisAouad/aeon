@@ -51,3 +51,4 @@ Thumbs.db
 *.wmv
 **/*.dump
 aeon-observability/**/data/**
+aeon-deployment/environments/.env.*

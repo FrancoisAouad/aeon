@@ -1,110 +1,142 @@
-/* eslint-disable prettier/prettier */
-import React, { useState } from 'react';
+import React, { useState, useCallback, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
+import { Eye, EyeOff, Loader2, Hexagon } from 'lucide-react';
 import { handleLogin } from './login.service';
 import './login.scss';
-
-// --- Validation schemas ---
+//TODO: fix the main login page dimensions and remove white spaces
+//TODO: fix the styling in the buttons 
 const loginSchema = Yup.object({
   username: Yup.string().required('Username is required'),
   password: Yup.string().required('Password is required'),
 });
 
-// --- Shared Field Component ---
-const Field: React.FC<any> = ({ id, label, type = 'text', placeholder, value, onChange, onBlur, error, autoComplete }) => {
-  const [showPwd, setShowPwd] = useState(false);
-  const isPwd = type === 'password';
-  const inputType = isPwd ? (showPwd ? 'text' : 'password') : type;
+interface FieldProps {
+  id: string;
+  label: string;
+  type?: string;
+  placeholder: string;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onBlur: (e: React.FocusEvent<HTMLInputElement>) => void;
+  error?: string | false;
+  autoComplete?: string;
+}
 
-  return (
-    <div className={`lf-field ${error ? 'lf-field--error' : ''}`}>
-      <label className="lf-field__label" htmlFor={id}>{label}</label>
-      <div className="lf-field__wrap">
-        <input
-          id={id}
-          name={id}
-          type={inputType}
-          className="lf-field__input"
-          placeholder={placeholder}
-          value={value}
-          onChange={onChange}
-          onBlur={onBlur}
-          autoComplete={autoComplete}
-          aria-invalid={error ? true : false}
-        />
-        {isPwd && (
-          <button type="button" className="lf-field__eye" onClick={() => setShowPwd(!showPwd)} tabIndex={-1}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              {showPwd ? <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" /> : <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />}
-              {showPwd && <line x1="1" y1="1" x2="23" y2="23" />}
-              {!showPwd && <circle cx="12" cy="12" r="3" />}
-            </svg>
-          </button>
-        )}
+const Field = memo<FieldProps>(
+  ({ id, label, type = 'text', placeholder, value, onChange, onBlur, error, autoComplete }) => {
+    const [showPwd, setShowPwd] = useState(false);
+    const isPwd = type === 'password';
+    const inputType = isPwd ? (showPwd ? 'text' : 'password') : type;
+
+    return (
+      <div className={`lf ${error ? 'lf--error' : ''}`}>
+        <label className="lf__label" htmlFor={id}>{label}</label>
+        <div className="lf__wrap">
+          <input
+            id={id}
+            name={id}
+            type={inputType}
+            className="lf__input"
+            placeholder={placeholder}
+            value={value}
+            onChange={onChange}
+            onBlur={onBlur}
+            autoComplete={autoComplete}
+            aria-invalid={!!error}
+          />
+          {isPwd && (
+            <button
+              type="button"
+              className="lf__eye"
+              onClick={() => setShowPwd((p) => !p)}
+              tabIndex={-1}
+              aria-label={showPwd ? 'Hide password' : 'Show password'}
+            >
+              {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          )}
+        </div>
+        {error && <p className="lf__error">{error}</p>}
       </div>
-      {error && <p className="lf-field__error">{error}</p>}
-    </div>
-  );
-};
+    );
+  },
+);
+Field.displayName = 'Field';
 
-// --- Main Login Page ---
-export const Login = () => {
+export const Login: React.FC = () => {
   const navigate = useNavigate();
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const formik = useFormik({
     initialValues: { username: '', password: '' },
     validationSchema: loginSchema,
-    onSubmit: async (v) => {
+    onSubmit: async (values) => {
+      setLoginError(null);
       try {
-        await handleLogin(v.username, v.password, navigate);
-      } catch (err) {
-        console.error("Login failed", err);
+        await handleLogin(values.username, values.password, navigate);
+      } catch {
+        setLoginError('Invalid credentials. Please try again.');
       }
     },
   });
 
   return (
-    <div className="lp-shell">
-      <div className="lp-panel">
-        <form className="lf-form" onSubmit={formik.handleSubmit} noValidate>
-          <div className="lf-form__head">
-            <h2 className="lf-form__title">Welcome back</h2>
-            <p className="lf-form__sub">Sign in to your Aeon account</p>
+    <div className="login">
+      <div className="login__brand">
+        <div className="login__circle login__circle--1" />
+        <div className="login__circle login__circle--2" />
+        <div className="login__circle login__circle--3" />
+
+        <div className="login__brand-inner">
+          <div className="login__logo">
+            <div className="login__logo-icon"><Hexagon size={22} /></div>
+            <span className="login__wordmark">aeon</span>
+          </div>
+          <h1 className="login__headline">Infrastructure monitoring,<br />simplified.</h1>
+          <p className="login__tagline">
+            Real-time visibility across your entire cloud ecosystem.
+            Alarms, incidents, and resources — all in one place.
+          </p>
+          <div className="login__dots">
+            {Array.from({ length: 12 }, (_, i) => <span key={i} className="login__dot" />)}
+          </div>
+        </div>
+      </div>
+
+      <div className="login__form-side">
+        <form className="login__form" onSubmit={formik.handleSubmit} noValidate>
+          <div className="login__form-head">
+            <div className="login__form-logo"><Hexagon size={20} /></div>
+            <h2 className="login__form-title">Welcome back</h2>
+            <p className="login__form-sub">Sign in to your Aeon account</p>
           </div>
 
-          <div className="lf-form__fields">
+          {loginError && <div className="login__alert" role="alert">{loginError}</div>}
+
+          <div className="login__fields">
             <Field
-              id="username"
-              label="Username"
-              placeholder="Enter username"
-              value={formik.values.username}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              error={formik.touched.username && formik.errors.username}
+              id="username" label="Username" placeholder="Enter your username"
+              value={formik.values.username} onChange={formik.handleChange}
+              onBlur={formik.handleBlur} error={formik.touched.username && formik.errors.username}
               autoComplete="username"
             />
             <Field
-              id="password"
-              label="Password"
-              type="password"
-              placeholder="Enter password"
-              value={formik.values.password}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              error={formik.touched.password && formik.errors.password}
+              id="password" label="Password" type="password" placeholder="Enter your password"
+              value={formik.values.password} onChange={formik.handleChange}
+              onBlur={formik.handleBlur} error={formik.touched.password && formik.errors.password}
               autoComplete="current-password"
             />
           </div>
 
-          <button
-            type="submit"
-            className="lf-btn lf-btn--primary"
-            disabled={formik.isSubmitting}
-          >
-            {formik.isSubmitting ? 'Signing in...' : 'Sign in'}
+          <button type="submit" className="login__submit" disabled={formik.isSubmitting}>
+            {formik.isSubmitting ? (
+              <><Loader2 size={16} className="login__spinner" /> Signing in...</>
+            ) : 'Sign in'}
           </button>
+
+          {/* <p className="login__footnote">Aeon Monitoring Platform</p> */}
         </form>
       </div>
     </div>
