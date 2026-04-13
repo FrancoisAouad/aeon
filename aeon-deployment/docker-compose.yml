@@ -53,7 +53,7 @@ services:
       - prometheus_data:/prometheus
     ports:
       - "9090:9090"
-    env_file: ./environments/.env.prometheus
+    # env_file: ./environments/.env.prometheus
     networks:
       - observability
     depends_on:
@@ -76,7 +76,7 @@ services:
       - "4318:4318"   # OTLP HTTP
       - "8888:8888"   # Collector self-metrics (scraped by Prometheus)
       - "8889:8889"   # Prometheus exporter endpoint
-    env_file: ./environments/.env.otel
+    # env_file: ./environments/.env.otel
     networks:
       - observability
       - app
@@ -247,14 +247,9 @@ services:
     env_file: ./environments/.env.backend
     networks:
       - app
-      - solaire-network
     depends_on:
       postgres:
         condition: service_healthy
-      qdrant:
-        condition: service_healthy
-      otel-collector:
-        condition: service_started
     restart: unless-stopped
     logging: *loki-logging
 
@@ -282,6 +277,17 @@ services:
     restart: unless-stopped
     logging: *loki-logging
 
+  redis:
+    image: redis:8.6-alpine
+    container_name: redis_c
+    profiles: [app, full]
+    ports:
+      - "6379:6379"
+    networks:
+      - app
+    restart: unless-stopped
+    logging: *loki-logging
+
 # ─────────────────────────────────────────────────────────────────────────────
 
 volumes:
@@ -294,6 +300,7 @@ volumes:
   qdrant_storage:  { name: aeon_qdrant_storage }
   ollama_data:     { name: aeon_ollama_data }
   n8n_data:        { name: aeon_n8n_data }
+  # redis_data:      { name: aeon_redis_data }
 
 networks:
   observability:

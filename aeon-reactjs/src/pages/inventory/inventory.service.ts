@@ -21,32 +21,32 @@ interface InventoryPayload {
 // ─── Service ──────────────────────────────────────────────────────────────────
 export const InventoryService = {
   async getAll(params: GetAllParams) {
-    const { data } = await api.get('/inventory', { params });
+    const { data } = await api.get('/inventories', { params });
     return data.result;
   },
 
   async getOne(id: string) {
-    const { data } = await api.get(`/inventory/${id}`);
+    const { data } = await api.get(`/inventories/${id}`);
     return data.result;
   },
 
   async create(payload: InventoryPayload) {
-    const { data } = await api.post('/inventory', payload);
+    const { data } = await api.post('/inventories', payload);
     return data;
   },
 
   async update(id: string, payload: Partial<InventoryPayload>) {
-    const { data } = await api.patch(`/inventory/${id}`, payload);
+    const { data } = await api.patch(`/inventories/${id}`, payload);
     return data;
   },
 
   async delete(id: string) {
-    const { data } = await api.delete(`/inventory/${id}`);
+    const { data } = await api.delete(`/inventories/${id}`);
     return data;
   },
 
   async deleteBatch(ids: string[]) {
-    const { data } = await api.post('/inventory/batch-delete', { ids });
+    const { data } = await api.post('/inventories', { ids });
     return data;
   },
 };
