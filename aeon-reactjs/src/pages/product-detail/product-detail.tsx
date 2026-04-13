@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, memo, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ProductService } from '../products/products.service';
+import { ProductsService } from '../products/products.service';
 import { Product } from '../../global/global.interfaces';
 import { EToastType } from '../../global/global.enums';
 import { showToast } from '../../utils/common-utils';
@@ -125,7 +125,7 @@ export const ProductDetail: React.FC = () => {
     const fetchProduct = useCallback(async (productId: string) => {
         setLoading(true);
         try {
-            const result = await ProductService.getOne(productId);
+            const result = await ProductsService.getOne(productId);
             setProduct(result?.id ? result : result?.data ?? null);
         } catch (error) {
             console.error('Product fetch error:', error);

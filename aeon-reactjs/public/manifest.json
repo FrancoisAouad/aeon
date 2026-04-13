@@ -3,7 +3,7 @@
   "name": "aeon",
   "icons": [
     {
-      "src": "aeon.svg",
+      "src": "favicon.svg",
       "type": "image/svg+xml",
       "sizes": "any"
     }

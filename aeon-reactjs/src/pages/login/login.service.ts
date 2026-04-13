@@ -1,21 +1,21 @@
 import { NavigateFunction } from 'react-router-dom';
-import { axios } from '../../api/axios';
-import config from '../../api/endpoints';
+// import { axios } from '../../api/axios';
+// import config from '../../api/endpoints';
 import { EToastType } from '../../global/global.enums';
 import { showToast, getErrorMessage } from '../../utils/common-utils';
 import { Route } from '../../configs/enums';
 
-export const loginAPI = async (email: string, password: string) => {
-  try {
-    const response = await axios.post(`${config().baseUrl}/${config().auth.login}`, {
-      email,
-      password,
-    });
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
+// export const loginAPI = async (email: string, password: string) => {
+//   try {
+//     const response = await axios.post(`${config().baseUrl}/${config().auth.login}`, {
+//       email,
+//       password,
+//     });
+//     return response.data;
+//   } catch (error) {
+//     throw error;
+//   }
+// };
 
 export const handleLogin = async (username: string, password: string, navigate: NavigateFunction) => {
   try {

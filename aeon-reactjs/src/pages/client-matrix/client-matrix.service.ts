@@ -1,23 +1,21 @@
-import { axios } from '../../api/axios';
+import { api } from '../../providers/api-client';
 
-const API_BASE_URL = 'http://localhost:5021/api/v2/clients';
+interface GetAllParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sortBy?: string;
+  sort?: 'asc' | 'desc';
+}
 
 export const ClientsService = {
-  /**
-   * Fetches paginated clients including nested environments and resources
-   */
-  getAll: async (params?: any) => {
-    const response = await axios.get(API_BASE_URL, { params });
-
-    return response.data.result || response.data;
+  async getAll(params?: GetAllParams) {
+    const { data } = await api.get('/clients', { params });
+    return data.result ?? data;
   },
 
-  /**
-   * Fetches a single client with full nested tree
-   */
-  getOne: async (id: string) => {
-    const response = await axios.get(`${API_BASE_URL}/${id}`);
-
-    return response.data.result || response.data;
+  async getOne(id: string) {
+    const { data } = await api.get(`/clients/${id}`);
+    return data.result ?? data;
   },
 };

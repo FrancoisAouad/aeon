@@ -1,57 +1,52 @@
-import { axios } from '../../api/axios';
+import { api } from '../../providers/api-client';
 
-const API_BASE_URL = 'http://localhost:5021/api/v2/inventories';
+// ─── Types ────────────────────────────────────────────────────────────────────
+interface GetAllParams {
+  page: number;
+  limit: number;
+  search?: string;
+  sortBy?: string;
+  sort?: 'asc' | 'desc';
+}
 
+interface InventoryPayload {
+  sku: string;
+  name: string;
+  quantity: number;
+  category: string;
+  unitPrice: number;
+  inventoryStatus: string;
+}
+
+// ─── Service ──────────────────────────────────────────────────────────────────
 export const InventoryService = {
-  /**
-   * @function getAll - Fetches paginated inventory items
-   * @param params - Contains page, limit, search, sortBy, sort, and filter
-   */
-  getAll: async (params: any) => {
-    const response = await axios.get(API_BASE_URL, { params });
-    return response.data.result; // Expected to return { data, meta }
+  async getAll(params: GetAllParams) {
+    const { data } = await api.get('/inventory', { params });
+    return data.result;
   },
 
-  /**
-   * @function getOne - Fetches a single inventory item by ID
-   */
-  getOne: async (id: string) => {
-    const response = await axios.get(`${API_BASE_URL}/${id}`);
-    return response.data.result;
+  async getOne(id: string) {
+    const { data } = await api.get(`/inventory/${id}`);
+    return data.result;
   },
 
-  /**
-   * @function create - Adds a new item to the inventory
-   */
-  create: async (data: any) => {
-    const response = await axios.post(API_BASE_URL, data);
-    return response.data;
+  async create(payload: InventoryPayload) {
+    const { data } = await api.post('/inventory', payload);
+    return data;
   },
 
-  /**
-   * @function update - Partially updates an existing inventory item (used for inline edits)
-   */
-  update: async (id: string, data: any) => {
-    const response = await axios.patch(`${API_BASE_URL}/${id}`, data);
-    return response.data;
+  async update(id: string, payload: Partial<InventoryPayload>) {
+    const { data } = await api.patch(`/inventory/${id}`, payload);
+    return data;
   },
 
-  /**
-   * @function delete - Removes a single inventory item
-   */
-  delete: async (id: string) => {
-    const response = await axios.delete(`${API_BASE_URL}/${id}`);
-    return response.data;
+  async delete(id: string) {
+    const { data } = await api.delete(`/inventory/${id}`);
+    return data;
   },
 
-  /**
-   * @function deleteBatch - Removes multiple inventory items at once
-   * Uses DELETE /inventory with { ids: [...] } in the request body.
-   */
-  deleteBatch: async (ids: string[]) => {
-    const response = await axios.delete(API_BASE_URL, {
-      data: { ids }, // Axios requires the body of a DELETE request to be inside the 'data' config property
-    });
-    return response.data;
+  async deleteBatch(ids: string[]) {
+    const { data } = await api.post('/inventory/batch-delete', { ids });
+    return data;
   },
 };

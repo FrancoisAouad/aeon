@@ -1,50 +1,54 @@
-import { axios } from '../../api/axios';
-import { SOFT_COLORS } from './aws-alarms.config';
+import { api } from '../../providers/api-client';
 
-export const getColorForAccount = (accountId: string) => {
-  const ACCOUNT_COLOR_MAP = new Map();
-  let colorIndex = 0;
-  if (!ACCOUNT_COLOR_MAP.has(accountId)) {
-    ACCOUNT_COLOR_MAP.set(accountId, SOFT_COLORS[colorIndex % SOFT_COLORS.length]);
-    colorIndex++;
-  }
-  return ACCOUNT_COLOR_MAP.get(accountId);
-};
+// ─── Types ────────────────────────────────────────────────────────────────────
+interface GetAllParams {
+  page: number;
+  limit: number;
+  search?: string;
+  sortBy?: string;
+  sort?: 'asc' | 'desc';
+}
 
-const API_BASE_URL = 'http://localhost:5021/api/v2/alarms';
+interface AlarmPayload {
+  alarmName: string;
+  metricName: string;
+  threshold: string;
+  awsAccountId: string;
+  instance: string;
+  state?: string;
+  severity?: string;
+  clientId: string;
+}
 
+// ─── Service ──────────────────────────────────────────────────────────────────
 export const AlarmsService = {
-  /**
-   * @function getAll - Fetches paginated alarms
-   * @param params - Contains page, limit, search, sortBy, sort, and filter
-   */
-  getAll: async (params: any) => {
-    const response = await axios.get(API_BASE_URL, { params });
-    return response.data.result; // Returns { data, meta }
+  async getAll(params: GetAllParams) {
+    const { data } = await api.get('/alarms', { params });
+    return data.result;
   },
 
-  getOne: async (id: string) => {
-    const response = await axios.get(`${API_BASE_URL}/${id}`);
-    return response.data.result;
+  async getOne(id: string) {
+    const { data } = await api.get(`/alarms/${id}`);
+    return data.result;
   },
 
-  create: async (data: any) => {
-    const response = await axios.post(API_BASE_URL, data);
-    return response.data;
+  async create(payload: AlarmPayload) {
+    const { data } = await api.post('/alarms', payload);
+    return data;
   },
 
-  update: async (id: string, data: any) => {
-    const response = await axios.patch(`${API_BASE_URL}/${id}`, data);
-    return response.data;
+  async update(id: string, payload: Partial<AlarmPayload>) {
+    const { data } = await api.patch(`/alarms/${id}`, payload);
+    return data;
   },
 
-  delete: async (id: string) => {
-    const response = await axios.delete(`${API_BASE_URL}/${id}`);
-    return response.data;
+  async delete(id: string) {
+    const { data } = await api.delete(`/alarms/${id}`);
+    return data;
   },
 
-  getHistory: async (id: string) => {
-    const response = await axios.get(`${API_BASE_URL}/${id}/history`);
-    return response.data.result;
+  async getHistory(id: string) {
+    const { data } = await api.get(`/alarms/${id}/history`);
+    return data.result;
   },
 };
