@@ -1,43 +1,29 @@
-import { axios } from '../../api/axios';
+import { api } from '../../providers/api-client';
 
-const API_BASE_URL = 'http://localhost:5021/api/v2/products';
-
-export const ProductService = {
-  /**
-   * @function getAll - Processes the Paged Response { data: [], meta: {} }
-   */
-  getAll: async (params: any) => {
-    const response = await axios.get(API_BASE_URL, { params });
-    return response.data;
+// ─── Service ──────────────────────────────────────────────────────────────────
+export const ProductsService = {
+  async getAll(params: any) {
+    const { data } = await api.get('/products', { params });
+    return data.result ?? data;
   },
 
-  /**
-   * @function getOne - Processes the Raw Object Response { id, name, releases: [] }
-   */
-  getOne: async (id: string) => {
-    const response = await axios.get(`${API_BASE_URL}/${id}`);
-    return response.data;
+  async getOne(id: string) {
+    const { data } = await api.get(`/products/${id}`);
+    return data.result ?? data;
   },
 
-  create: async (data: any) => {
-    const response = await axios.post(API_BASE_URL, data);
-    return response.data;
+  async create(payload: any) {
+    const { data } = await api.post('/products', payload);
+    return data;
   },
 
-  update: async (id: string, data: any) => {
-    const response = await axios.patch(`${API_BASE_URL}/${id}`, data);
-    return response.data;
+  async update(id: string, payload: any) {
+    const { data } = await api.patch(`/products/${id}`, payload);
+    return data;
   },
 
-  delete: async (id: string) => {
-    const response = await axios.delete(`${API_BASE_URL}/${id}`);
-    return response.data;
-  },
-
-  deleteBatch: async (ids: string[]) => {
-    const response = await axios.delete(API_BASE_URL, {
-      data: { ids },
-    });
-    return response.data;
+  async delete(id: string) {
+    const { data } = await api.delete(`/products/${id}`);
+    return data;
   },
 };

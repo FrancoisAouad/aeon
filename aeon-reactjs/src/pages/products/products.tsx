@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ProductService } from './products.service';
+import { ProductsService } from './products.service';
 import { Product } from '../../global/global.interfaces';
 import { EToastType } from '../../global/global.enums';
 import { showToast } from '../../utils/common-utils';
@@ -100,7 +100,7 @@ export const ProductsPage: React.FC = () => {
     const fetchProducts = useCallback(async () => {
         setLoading(true);
         try {
-            const result = await ProductService.getAll({
+            const result = await ProductsService.getAll({
                 page: 1,
                 limit: 50,
                 sortBy: 'name',

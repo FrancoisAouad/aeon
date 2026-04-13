@@ -1,18 +1,34 @@
-/* eslint-disable prettier/prettier */
-import { axios } from '../../api/axios';
+import { api } from '../../providers/api-client';
 
-const API_BASE_URL = 'http://localhost:5021/api/v2/dashboards';
-
+// ─── Service ──────────────────────────────────────────────────────────────────
 export const HomeService = {
-  getStats: async (range: string) => (await axios.get(`${API_BASE_URL}/stats?range=${range}`)).data?.result,
+  async getStats(range: string) {
+    const { data } = await api.get('/dashboard/stats', { params: { range } });
+    return data.result ?? data;
+  },
 
-  getAlarms: async (range: string) => (await axios.get(`${API_BASE_URL}/alarms-dist?range=${range}`)).data?.result,
+  async getAlarms(range: string) {
+    const { data } = await api.get('/dashboard/alarms', { params: { range } });
+    return data.result ?? data;
+  },
 
-  getUsage: async (range: string) => (await axios.get(`${API_BASE_URL}/resource-usage?range=${range}`)).data?.result,
+  async getUsage(range: string) {
+    const { data } = await api.get('/dashboard/usage', { params: { range } });
+    return data.result ?? data;
+  },
 
-  getTrends: async (range: string) => (await axios.get(`${API_BASE_URL}/incident-trends?range=${range}`)).data?.result,
+  async getTrends(range: string) {
+    const { data } = await api.get('/dashboard/trends', { params: { range } });
+    return data.result ?? data;
+  },
 
-  getAvailability: async (range: string) => (await axios.get(`${API_BASE_URL}/availability?range=${range}`)).data?.result,
+  async getAvailability(range: string) {
+    const { data } = await api.get('/dashboard/availability', { params: { range } });
+    return data.result ?? data;
+  },
 
-  getVolume: async (range: string) => (await axios.get(`${API_BASE_URL}/daily-volume?range=${range}`)).data?.result,
+  async getVolume(range: string) {
+    const { data } = await api.get('/dashboard/volume', { params: { range } });
+    return data.result ?? data;
+  },
 };
