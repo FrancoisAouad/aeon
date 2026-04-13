@@ -342,6 +342,11 @@ async def add_real_test_data():
             "content": "Covers retries, circuit breakers, timeouts, and bulkheads for building resilient services.",
             "category": "architecture",
             "keywords": ["Microservices", "Resilience", "Fault Tolerance"]
+        },
+        {
+            "id": 36,
+            "title": "Aeon AI Assistant",
+            "content": "Aeon is an AI-powered enterprise assistant named Astora. It helps teams answer questions from a knowledge base using RAG (Retrieval-Augmented Generation). Aeon embeds documents into a vector store using Ollama and retrieves relevant context to generate accurate answers with tinyllama."
         }
     ]
     

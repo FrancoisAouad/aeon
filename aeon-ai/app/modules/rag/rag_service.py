@@ -332,7 +332,7 @@ class RAGService:
             try:
                 stmt = text(
                     "SELECT id, title, content"
-                    "  FROM aeon.documents"
+                    "  FROM chatbot.documents"
                     " WHERE id = ANY(:ids)"
                 )
                 result = await session.execute(stmt, {"ids": doc_ids})
