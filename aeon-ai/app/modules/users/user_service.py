@@ -4,7 +4,7 @@ from app.modules.base.base_service import BaseService
 from app.modules.users.user_schema import User
 from app.modules.users.user_schema import UserFilter, UserUpdate, User as UserReadSchema 
 from app.core.globals.exceptions import NotFoundError, DuplicatedError
-from app.core.configs.security import get_password_hash 
+# from app.core.configs.security import get_password_hash 
 
 class UserService(BaseService):
     """
@@ -48,7 +48,7 @@ class UserService(BaseService):
         """
         Changes the user's password after hashing it.
         """
-        password_hash = get_password_hash(new_password)
+        password_hash = "get_password_hash(new_password)"
         
         await self.user_repository.update_attr(
             user_id, 

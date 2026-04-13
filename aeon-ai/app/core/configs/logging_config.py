@@ -1,295 +1,513 @@
 """
-Simplified, robust logging configuration for the application.
+Logging Configuration
+=====================
+Single-module logging setup for ELK/Loki ingestion.
 
-Defines custom formatters/filters for structured JSON output and uses Python's
-standard dictConfig for setup, maximizing stability and readability.
+Design goals
+------------
+* All output is **structured JSON** — every log line is a valid JSON object
+  readable by Logstash, Fluentd, or the Loki Docker driver.
+* Fields follow the **Elastic Common Schema (ECS)** so dashboards and
+  Kibana queries work without custom index mappings.
+* Context (correlation / request / user IDs) travels via ``contextvars``
+  so async handlers automatically attach the right trace data.
+* PII (emails, JWTs) is scrubbed before any bytes leave the process.
+* Decorators remain drop-in compatible: ``@log_execution_time(logger)``
+  and ``@inject_with_metrics("tag")`` both still work.
+
+Entry point
+-----------
+Call ``configure_logging`` once at application startup — before the ASGI
+server starts serving requests — typically in ``main.py`` or ``lifespan``:
+
+.. code-block:: python
+
+    from app.core.configs.logging_config import configure_logging
+    configure_logging(service_name="aeon", version="1.0.0", environment="production")
+
+Context injection (middleware example)
+---------------------------------------
+.. code-block:: python
+
+    from app.core.configs.logging_config import correlation_id_var, request_id_var
+    import uuid
+
+    @app.middleware("http")
+    async def attach_trace_ids(request: Request, call_next):
+        token_c = correlation_id_var.set(request.headers.get("X-Correlation-Id", str(uuid.uuid4())))
+        token_r = request_id_var.set(str(uuid.uuid4()))
+        try:
+            return await call_next(request)
+        finally:
+            correlation_id_var.reset(token_c)
+            request_id_var.reset(token_r)
 """
+
+from __future__ import annotations
+
+import asyncio
+import functools
 import logging
 import logging.config
 import re
 import time
-import functools
-import asyncio
 from contextvars import ContextVar
-from typing import Any, Optional, Callable, TypeVar, Dict
 from datetime import datetime, timezone
+from typing import Any, Callable, Optional, TypeVar
 
 from pythonjsonlogger import jsonlogger
 
 
-# =====================================================================
-# A. CORE LOGGING COMPONENTS (FORMATTERS, FILTERS, CONTEXT)
-# =====================================================================
+# ---------------------------------------------------------------------------
+# Type aliases
+# ---------------------------------------------------------------------------
 
-F = TypeVar('F', bound=Callable[..., Any])
+F = TypeVar("F", bound=Callable[..., Any])
+
+
+# ---------------------------------------------------------------------------
+# A. Request context — propagated automatically through async call chains
+# ---------------------------------------------------------------------------
 
 correlation_id_var: ContextVar[Optional[str]] = ContextVar("correlation_id", default=None)
-request_id_var: ContextVar[Optional[str]] = ContextVar("request_id", default=None)
-user_id_var: ContextVar[Optional[str]] = ContextVar("user_id", default=None)
+request_id_var:     ContextVar[Optional[str]] = ContextVar("request_id",     default=None)
+user_id_var:        ContextVar[Optional[str]] = ContextVar("user_id",         default=None)
 
 
-class CorrelationIdFilter(logging.Filter):
-    """Inject correlation_id, request_id, and user_id into every log record."""
+# ---------------------------------------------------------------------------
+# B. Filters
+# ---------------------------------------------------------------------------
+
+
+class _CorrelationFilter(logging.Filter):
+    """
+    Injects trace context into every log record.
+
+    ECS fields emitted: ``trace.id``, ``transaction.id``, ``user.id``.
+    """
+
     def filter(self, record: logging.LogRecord) -> bool:
-        record.correlation_id = correlation_id_var.get() or "no-correlation-id"
-        record.request_id = request_id_var.get() or "no-request-id"
-        record.user_id = user_id_var.get() or "anonymous"
+        record.trace_id       = correlation_id_var.get() or "no-correlation-id"
+        record.transaction_id = request_id_var.get()     or "no-request-id"
+        record.user_id        = user_id_var.get()        or "anonymous"
         return True
 
 
-class ServiceContextFilter(logging.Filter):
-    """Add service metadata (name, version, environment) to all logs."""
-    def __init__(self, service_name: str, version: str, environment: str, name: str = ""):
-        super().__init__(name)
-        self.service_name = service_name
-        self.version = version
-        self.environment = environment
-    
+class _ServiceContextFilter(logging.Filter):
+    """
+    Stamps every record with static service metadata.
+
+    ECS fields emitted: ``service.name``, ``service.version``,
+    ``service.environment``.
+    """
+
+    __slots__ = ("_name", "_version", "_env")
+
+    def __init__(self, service_name: str, version: str, environment: str) -> None:
+        super().__init__()
+        self._name    = service_name
+        self._version = version
+        self._env     = environment
+
     def filter(self, record: logging.LogRecord) -> bool:
-        record.service_name = self.service_name
-        record.service_version = self.version
-        record.environment = self.environment
+        record.service_name    = self._name
+        record.service_version = self._version
+        record.service_env     = self._env
         return True
 
 
-class PIISanitizerFilter(logging.Filter):
-    """Sanitize Personally Identifiable Information from logs."""
-    
-    EMAIL_PATTERN = re.compile(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b')
-    JWT_PATTERN = re.compile(r'\beyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\b')
-    
-    def _sanitize(self, text: str) -> str:
-        text = self.EMAIL_PATTERN.sub('***EMAIL_REDACTED***', text)
-        text = self.JWT_PATTERN.sub('***JWT_REDACTED***', text)
-        return text
-    
+class _PIISanitizerFilter(logging.Filter):
+    """
+    Redacts emails and JWTs from the rendered message before it is serialised.
+
+    Operates on ``record.msg`` and ``record.args`` so the substitution
+    happens regardless of which formatter is in use.
+    """
+
+    _EMAIL = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
+    _JWT   = re.compile(r"\beyJ[A-Za-z0-9_\-]*\.eyJ[A-Za-z0-9_\-]*\.[A-Za-z0-9_\-]*\b")
+
     def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = self._sanitize(str(record.msg))
+        record.msg = self._redact(str(record.msg))
         if record.args:
             record.args = tuple(
-                self._sanitize(str(arg)) if isinstance(arg, str) else arg 
-                for arg in record.args
+                self._redact(str(a)) if isinstance(a, str) else a
+                for a in record.args
             )
         return True
 
+    def _redact(self, text: str) -> str:
+        text = self._EMAIL.sub("[EMAIL]",  text)
+        text = self._JWT.sub(  "[JWT]",    text)
+        return text
 
-class EnhancedJsonFormatter(jsonlogger.JsonFormatter):
-    """Custom JSON formatter with enhanced metadata fields, preserving JSON output structure."""
-    
-    def add_fields(self, log_record: dict, record: logging.LogRecord, message_dict: dict) -> None:
+
+# ---------------------------------------------------------------------------
+# C. Formatter — ECS-compliant JSON
+# ---------------------------------------------------------------------------
+
+
+class _ECSJsonFormatter(jsonlogger.JsonFormatter):
+    """
+    Emits JSON structured according to the Elastic Common Schema (ECS).
+
+    Key ECS mappings
+    ----------------
+    Python record field           → ECS path
+    ─────────────────────────────────────────
+    created (epoch float)         → @timestamp
+    levelname                     → log.level
+    name                          → log.logger
+    pathname + lineno + funcName  → log.origin
+    process + thread              → process
+    service_name / version / env  → service
+    trace_id / transaction_id     → trace / transaction
+    user_id                       → user.id
+
+    The ``message`` key is kept as-is — ELK ingest pipelines expect it
+    at the top level.
+    """
+
+    # Fields already promoted to the ECS structure; remove them from the root.
+    _COLLAPSE: frozenset[str] = frozenset({
+        "asctime", "created", "exc_info", "exc_text", "filename",
+        "funcName", "levelname", "levelno", "lineno", "module",
+        "msecs", "message", "msg", "name", "pathname", "process",
+        "processName", "relativeCreated", "stack_info", "thread",
+        "threadName",
+        # custom attrs promoted below
+        "service_name", "service_version", "service_env",
+        "trace_id", "transaction_id", "user_id",
+        "color_message",            # uvicorn injects this
+    })
+
+    def add_fields(
+        self,
+        log_record: dict,
+        record: logging.LogRecord,
+        message_dict: dict,
+    ) -> None:
         super().add_fields(log_record, record, message_dict)
-        
-        log_record.pop('color_message', None)
 
+        # ── @timestamp ────────────────────────────────────────────────
         log_record["@timestamp"] = datetime.fromtimestamp(
             record.created, tz=timezone.utc
-        ).isoformat(timespec='milliseconds')
-        
-        log_record["severity"] = {"level": record.levelname}
-        
-        log_record["source"] = {
-            "file": record.pathname,
-            "line": record.lineno,
-            "function": record.funcName
+        ).isoformat(timespec="milliseconds")
+
+        # ── log (ECS) ─────────────────────────────────────────────────
+        log_record["log"] = {
+            "level":  record.levelname.lower(),
+            "logger": record.name,
+            "origin": {
+                "file":     {"name": record.filename, "path": record.pathname},
+                "function": record.funcName,
+                "line":     record.lineno,
+            },
         }
-        
-        log_record["runtime"] = {
-            "process_id": record.process,
-            "thread_name": record.threadName
+
+        # ── process (ECS) ─────────────────────────────────────────────
+        log_record["process"] = {
+            "pid":    record.process,
+            "thread": {"name": record.threadName},
         }
-        
+
+        # ── service (ECS) ─────────────────────────────────────────────
         if hasattr(record, "service_name"):
             log_record["service"] = {
-                "name": record.service_name,
-                "version": record.service_version,
-                "environment": record.environment
-            }
-        
-        if hasattr(record, "correlation_id"):
-            log_record["trace"] = {
-                "correlation_id": record.correlation_id,
-                "request_id": getattr(record, "request_id", None),
-                "user_id": getattr(record, "user_id", None)
+                "name":        record.service_name,
+                "version":     record.service_version,
+                "environment": record.service_env,
             }
 
+        # ── trace / transaction / user (ECS) ──────────────────────────
+        if hasattr(record, "trace_id"):
+            log_record["trace"]       = {"id": record.trace_id}
+            log_record["transaction"] = {"id": record.transaction_id}
+            log_record["user"]        = {"id": record.user_id}
 
-# =====================================================================
-# D. LOGGING DECORATORS AND HELPERS
-# =====================================================================
+        # ── error (ECS) — populated on exc_info records ───────────────
+        if record.exc_info and record.exc_info[0] is not None:
+            exc_type, exc_val, _ = record.exc_info
+            log_record["error"] = {
+                "type":    exc_type.__name__ if exc_type else "Unknown",
+                "message": str(exc_val),
+            }
 
-def log_execution_time(tag_or_logger: Optional[Any] = None):
+        # ── strip fields already promoted above ───────────────────────
+        for key in self._COLLAPSE:
+            log_record.pop(key, None)
+
+
+# ---------------------------------------------------------------------------
+# D. Decorators
+# ---------------------------------------------------------------------------
+
+
+def log_execution_time(tag_or_logger: Any = None) -> Callable[[F], F]:
     """
-    Decorator to log the execution time of sync and async functions.
-    Handles optional Logger object OR string tag gracefully.
+    Times a sync or async function and logs duration at DEBUG level.
+
+    Accepts three calling conventions (all remain valid):
+
+    .. code-block:: python
+
+        @log_execution_time(logger)          # explicit Logger instance
+        @log_execution_time("my_metric")     # string tag → module logger
+        @log_execution_time()                # no-arg → module logger
     """
     def decorator(func: F) -> F:
-        # 1. Determine the logger instance and any tag
-        func_logger: logging.Logger
-        tag: Optional[str] = None
-        
         if isinstance(tag_or_logger, logging.Logger):
-            # Case 1: Logger object passed explicitly (@log_execution_time(logger))
-            func_logger = tag_or_logger
+            fn_logger = tag_or_logger
+            tag: Optional[str] = None
         elif isinstance(tag_or_logger, str):
-            # Case 2: String tag passed (@inject_with_metrics("tag"))
+            fn_logger = logging.getLogger(func.__module__)
             tag = tag_or_logger
-            func_logger = logging.getLogger(func.__module__) # Default to module logger
         else:
-            # Case 3: No argument passed (@log_execution_time())
-            func_logger = logging.getLogger(func.__module__)
-        
+            fn_logger = logging.getLogger(func.__module__)
+            tag = None
+
+        extra = {"metric_tag": tag} if tag else {}
+
         @functools.wraps(func)
-        async def async_wrapper(*args, **kwargs):
-            start = time.perf_counter()
+        async def _async(*args: Any, **kwargs: Any) -> Any:
+            t0 = time.perf_counter()
             try:
                 result = await func(*args, **kwargs)
-                duration_ms = (time.perf_counter() - start) * 1000
-                func_logger.debug(f"{func.__name__} executed in {duration_ms:.2f}ms", extra={"metric_tag": tag})
+                fn_logger.debug(
+                    "%s completed in %.2fms",
+                    func.__qualname__,
+                    (time.perf_counter() - t0) * 1_000,
+                    extra=extra,
+                )
                 return result
-            except Exception as e:
-                duration_ms = (time.perf_counter() - start) * 1000
-                func_logger.error(f"{func.__name__} failed after {duration_ms:.2f}ms", exc_info=True, extra={"metric_tag": tag})
+            except Exception:
+                fn_logger.error(
+                    "%s failed after %.2fms",
+                    func.__qualname__,
+                    (time.perf_counter() - t0) * 1_000,
+                    exc_info=True,
+                    extra=extra,
+                )
                 raise
-        
+
         @functools.wraps(func)
-        def sync_wrapper(*args, **kwargs):
-            start = time.perf_counter()
+        def _sync(*args: Any, **kwargs: Any) -> Any:
+            t0 = time.perf_counter()
             try:
                 result = func(*args, **kwargs)
-                duration_ms = (time.perf_counter() - start) * 1000
-                func_logger.debug(f"{func.__name__} executed in {duration_ms:.2f}ms", extra={"metric_tag": tag})
+                fn_logger.debug(
+                    "%s completed in %.2fms",
+                    func.__qualname__,
+                    (time.perf_counter() - t0) * 1_000,
+                    extra=extra,
+                )
                 return result
-            except Exception as e:
-                duration_ms = (time.perf_counter() - start) * 1000
-                func_logger.error(f"{func.__name__} failed after {duration_ms:.2f}ms", exc_info=True, extra={"metric_tag": tag})
+            except Exception:
+                fn_logger.error(
+                    "%s failed after %.2fms",
+                    func.__qualname__,
+                    (time.perf_counter() - t0) * 1_000,
+                    exc_info=True,
+                    extra=extra,
+                )
                 raise
-            
-        return async_wrapper if asyncio.iscoroutinefunction(func) else sync_wrapper
-    return decorator
+
+        return _async if asyncio.iscoroutinefunction(func) else _sync  # type: ignore[return-value]
+
+    # Allow @log_execution_time without parentheses when passed a function
+    if callable(tag_or_logger) and not isinstance(tag_or_logger, logging.Logger):
+        result = decorator(tag_or_logger)  # type: ignore[arg-type]
+        return result  # type: ignore[return-value]
+
+    return decorator  # type: ignore[return-value]
 
 
-def log_api_request(logger: logging.Logger, method: str, endpoint: str, 
-                    status_code: int, duration_ms: float, **kwargs):
-    """Log API request with structured metadata."""
-    logger.info(
-        f"{method} {endpoint} - {status_code}",
-        extra={
-            "method": method,
-            "endpoint": endpoint,
-            "status_code": status_code,
-            "duration_ms": duration_ms,
-            "event_type": "api_request",
-            **kwargs
-        }
-    )
-
-
-def log_database_query(logger: logging.Logger, query_type: str, 
-                       duration_ms: float, rows_affected: int = 0, **kwargs):
-    """Log database query with performance metrics."""
-    logger.debug(
-        f"DB Query: {query_type}",
-        extra={
-            "query_type": query_type,
-            "duration_ms": duration_ms,
-            "rows_affected": rows_affected,
-            "event_type": "database_query",
-            **kwargs
-        }
-    )
-
-
-def log_external_api_call(logger: logging.Logger, service: str, 
-                         endpoint: str, status_code: int, duration_ms: float, **kwargs):
-    """Log external API calls for observability."""
-    logger.info(
-        f"External API: {service} - {endpoint}",
-        extra={
-            "external_service": service,
-            "endpoint": endpoint,
-            "status_code": status_code,
-            "duration_ms": duration_ms,
-            "event_type": "external_api_call",
-            **kwargs
-        }
-    )
-
+# Alias kept for backwards compatibility with existing usages
 inject_with_metrics = log_execution_time
 
 
-# =====================================================================
-# B. STATIC DICT CONFIGURATION (The simple setup logic)
-# =====================================================================
+# ---------------------------------------------------------------------------
+# E. Structured event helpers (optional — use where you need rich fields)
+# ---------------------------------------------------------------------------
 
-def get_logging_config(service_name: str, version: str, environment: str) -> Dict[str, Any]:
-    """
-    Returns the complete logging configuration dictionary.
-    """
-    module_path = __name__
 
+def log_api_request(
+    logger: logging.Logger,
+    method: str,
+    endpoint: str,
+    status_code: int,
+    duration_ms: float,
+    **extra: Any,
+) -> None:
+    """Emits a structured ``api_request`` event record."""
+    logger.info(
+        "%s %s → %d",
+        method,
+        endpoint,
+        status_code,
+        extra={
+            "event": {"action": "api_request"},
+            "http": {
+                "request":  {"method": method.upper()},
+                "response": {"status_code": status_code},
+            },
+            "url":         {"path": endpoint},
+            "duration_ms": duration_ms,
+            **extra,
+        },
+    )
+
+
+def log_db_query(
+    logger: logging.Logger,
+    query_type: str,
+    duration_ms: float,
+    rows_affected: int = 0,
+    **extra: Any,
+) -> None:
+    """Emits a structured ``db_query`` event record."""
+    logger.debug(
+        "db %s — %d rows in %.2fms",
+        query_type,
+        rows_affected,
+        duration_ms,
+        extra={
+            "event":       {"action": "db_query"},
+            "db":          {"operation": query_type},
+            "duration_ms": duration_ms,
+            "rows":        rows_affected,
+            **extra,
+        },
+    )
+
+
+def log_external_call(
+    logger: logging.Logger,
+    service: str,
+    endpoint: str,
+    status_code: int,
+    duration_ms: float,
+    **extra: Any,
+) -> None:
+    """Emits a structured ``external_api_call`` event record."""
+    logger.info(
+        "ext %s %s → %d",
+        service,
+        endpoint,
+        status_code,
+        extra={
+            "event":       {"action": "external_api_call"},
+            "service":     {"target": {"name": service, "address": endpoint}},
+            "http":        {"response": {"status_code": status_code}},
+            "duration_ms": duration_ms,
+            **extra,
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# F. Config factory
+# ---------------------------------------------------------------------------
+
+_MODULE = __name__  
+
+
+def _build_config(service_name: str, version: str, environment: str) -> dict:
+    """Returns a ``logging.config.dictConfig``-compatible dictionary."""
     return {
-        "version": 1,
+        "version":                  1,
         "disable_existing_loggers": False,
-        
+
         "formatters": {
-            "enhanced_json": {
-                "()": f"{module_path}.EnhancedJsonFormatter", 
+            "ecs_json": {
+                "()": f"{_MODULE}._ECSJsonFormatter",
+                # Only ``message`` at root — everything else is under ECS keys.
+                "format": "%(message)s",
             },
         },
-        
+
         "filters": {
-            "correlation_id": {
-                "()": f"{module_path}.CorrelationIdFilter",
+            "correlation":   {"()": f"{_MODULE}._CorrelationFilter"},
+            "service":       {
+                "()":          f"{_MODULE}._ServiceContextFilter",
+                "service_name": service_name,
+                "version":     version,
+                "environment": environment,
             },
-            "service_context": {
-                "()": f"{module_path}.ServiceContextFilter",
-                "service_name": service_name, 
-                "version": version, 
-                "environment": environment
-            },
-            "pii_sanitizer": {
-                "()": f"{module_path}.PIISanitizerFilter",
-            }
+            "pii_sanitizer": {"()": f"{_MODULE}._PIISanitizerFilter"},
         },
-        
+
         "handlers": {
             "console": {
-                "class": "logging.StreamHandler",
-                "formatter": "enhanced_json", 
-                "filters": ["correlation_id", "service_context", "pii_sanitizer"],
-                "stream": "ext://sys.stderr",
+                "class":     "logging.StreamHandler",
+                "formatter": "ecs_json",
+                "filters":   ["correlation", "service", "pii_sanitizer"],
+                "stream":    "ext://sys.stderr",
             },
         },
-        
+
         "root": {
             "handlers": ["console"],
-            "level": "INFO",
+            "level":    "INFO",
         },
-        
+
         "loggers": {
-            "uvicorn.access": {"level": "WARNING", "handlers": ["console"], "propagate": False},
-            "sqlalchemy.engine": {"level": "WARNING", "handlers": ["console"], "propagate": False},
-            "asyncio": {"level": "WARNING", "handlers": ["console"], "propagate": False},
-            "app": {"level": "INFO", "propagate": False, "handlers": ["console"]},
-        }
+            # ── application code ──────────────────────────────────────
+            "app": {
+                "handlers":  ["console"],
+                "level":     "DEBUG" if environment == "development" else "INFO",
+                "propagate": False,
+            },
+
+            # ── web server ────────────────────────────────────────────
+            "uvicorn":        {"handlers": ["console"], "level": "INFO",    "propagate": False},
+            "uvicorn.access": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+            "uvicorn.error":  {"handlers": ["console"], "level": "WARNING", "propagate": False},
+
+            # ── database ──────────────────────────────────────────────
+            # query issues — SQLAlchemy echoes full SQL at this level.
+            "sqlalchemy.engine": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+            "sqlalchemy.pool":   {"handlers": ["console"], "level": "WARNING", "propagate": False},
+
+            # ── noisy third-party libs ────────────────────────────────
+            "asyncio":             {"handlers": ["console"], "level": "WARNING", "propagate": False},
+            "grpc":                {"handlers": ["console"], "level": "WARNING", "propagate": False},
+            "grpc._cython.cygrpc": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        },
     }
 
 
-# =====================================================================
-# C. APPLICATION ENTRY POINT FUNCTION
-# =====================================================================
+# ---------------------------------------------------------------------------
+# G. Public entry point
+# ---------------------------------------------------------------------------
 
-def configure_app_logging(service_name: str, version: str, environment: str) -> None:
+
+def configure_logging(
+    service_name: str,
+    version: str,
+    environment: str,
+) -> None:
     """
-    Main function to configure logging using dictConfig.
+    Configure application-wide JSON logging for ELK/Loki ingestion.
+
+    Safe to call multiple times — clears existing root handlers first.
+
+    Args:
+        service_name: Logical service name  (e.g. ``"aeon-backend"``).
+        version:      Semantic version       (e.g. ``"1.2.3"``).
+        environment:  Deployment environment (``"development"`` enables
+                      DEBUG level on the ``app`` namespace).
     """
-    root_logger = logging.getLogger()
-    if root_logger.hasHandlers():
-        root_logger.handlers.clear()
-        
-    config = get_logging_config(service_name, version, environment)
-    logging.config.dictConfig(config)
+    root = logging.getLogger()
+    if root.handlers:
+        root.handlers.clear()
+
+    logging.config.dictConfig(_build_config(service_name, version, environment))
 
     logging.getLogger("app").info(
-        f"Application logging configured for {service_name} (Env: {environment})."
+        "Logging configured",
+        extra={
+            "event":   {"action": "logging_configured"},
+            "service": {"name": service_name, "version": version, "environment": environment},
+        },
     )

@@ -7,13 +7,13 @@ from jose import jwt, JWTError
 from app.core.configs.config  import configs
 from app.core.service_factory import ServiceFactory
 from app.core.globals.exceptions import AuthError
-from app.core.configs.security import ALGORITHM, JWTBearer 
+# from app.core.configs.security import ALGORITHM, JWTBearer 
 from app.modules.users.user_schema import User
 from app.modules.auth.auth_schema import Payload
 from app.modules.users.user_service import UserService
 
 async def get_current_user(
-    token: str = Depends(JWTBearer()),
+    token: str = "Depends(JWTBearer())",
     service: UserService = Depends(Provide[ServiceFactory.services.user_service]), 
 ) -> User:
     """
@@ -23,7 +23,7 @@ async def get_current_user(
     secret_key_value = configs.SECRET_KEY.get_secret_value() 
 
     try:
-        payload = jwt.decode(token, secret_key_value, algorithms=[ALGORITHM])
+        payload = jwt.decode(token, secret_key_value, algorithms=["ALGORITHM"])
         token_data = Payload(**payload)
         
     except (JWTError, ValidationError, AttributeError):

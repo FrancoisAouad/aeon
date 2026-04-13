@@ -235,7 +235,7 @@ services:
 
   # ── Aeon Backend ───────────────────────────────────────────────────────────
 
-  aeon-backend:
+  backend:
     profiles: [app, full]
     build:
       context: ../aeon-backend
@@ -252,6 +252,30 @@ services:
       postgres:
         condition: service_healthy
       qdrant:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    restart: unless-stopped
+    logging: *loki-logging
+
+  chatbot:
+    profiles: [app, full]
+    build:
+      context: ../aeon-ai
+      dockerfile: Dockerfile
+    container_name: chatbot_c
+    ports:
+      - "8000:8000"   
+      - "8001:8001"   
+    env_file: ./environments/.env.chatbot
+    networks:
+      - app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      ollama:
         condition: service_healthy
       otel-collector:
         condition: service_started
