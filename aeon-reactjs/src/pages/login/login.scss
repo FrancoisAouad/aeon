@@ -36,7 +36,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   50% { opacity: 0.5; }
 }
 
-// ─── Shell — fills entire viewport, no gaps ───────────────────────────────────
 .login {
   display: flex;
   width: 100vw;
@@ -52,7 +51,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
-// ─── Brand (left 50%) ─────────────────────────────────────────────────────────
 .login__brand {
   flex: 1;
   background: linear-gradient(160deg, $brand 0%, $brand-dark 50%, $brand-darker 100%);
@@ -62,9 +60,7 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   align-items: center;
   justify-content: center;
 
-  @media (max-width: 860px) {
-    display: none;
-  }
+  @media (max-width: 860px) { display: none; }
 }
 
 .login__circle {
@@ -161,7 +157,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
-// ─── Form side (right 50%) ────────────────────────────────────────────────────
 .login__form-side {
   flex: 1;
   display: flex;
@@ -179,7 +174,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
-// ─── Form ─────────────────────────────────────────────────────────────────────
 .login__form {
   width: 100%;
   max-width: 380px;
@@ -222,7 +216,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   margin: 0;
 }
 
-// ─── Alert ────────────────────────────────────────────────────────────────────
 .login__alert {
   padding: 12px 16px;
   border-radius: 8px;
@@ -234,7 +227,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   animation: fade-up 300ms $ease both;
 }
 
-// ─── Fields ───────────────────────────────────────────────────────────────────
 .login__fields {
   display: flex;
   flex-direction: column;
@@ -271,7 +263,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
     transition: border-color 150ms $ease, box-shadow 150ms $ease, background 150ms $ease;
 
     &::placeholder { color: $c-placeholder; }
-
     &:hover:not(:focus) { border-color: $c-border-hover; }
 
     &:focus {
@@ -328,7 +319,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
-// ─── Submit ───────────────────────────────────────────────────────────────────
 .login__submit {
   display: flex;
   align-items: center;
@@ -353,7 +343,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   &:active:not(:disabled) { transform: scale(0.99); }
-
   &:disabled { opacity: 0.55; cursor: not-allowed; }
 
   &:focus-visible {
@@ -364,7 +353,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
 
 .login__spinner { animation: spin 800ms linear infinite; }
 
-// ─── Footer ───────────────────────────────────────────────────────────────────
 .login__footnote {
   text-align: center;
   font-size: 0.73rem;
@@ -373,7 +361,6 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);
   letter-spacing: 0.03em;
 }
 
-// ─── Reduced motion ───────────────────────────────────────────────────────────
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
