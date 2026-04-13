@@ -4,9 +4,10 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { Eye, EyeOff, Loader2, Hexagon } from 'lucide-react';
 import { handleLogin } from './login.service';
+import { useConnection } from '../../providers/connection-provider';
+import { ServiceUnavailable } from '../service-unavailable/service-unavailable';
 import './login.scss';
-//TODO: fix the main login page dimensions and remove white spaces
-//TODO: fix the styling in the buttons 
+
 const loginSchema = Yup.object({
   username: Yup.string().required('Username is required'),
   password: Yup.string().required('Password is required'),
@@ -68,6 +69,7 @@ Field.displayName = 'Field';
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const [loginError, setLoginError] = useState<string | null>(null);
+  const { status } = useConnection();
 
   const formik = useFormik({
     initialValues: { username: '', password: '' },
@@ -81,6 +83,11 @@ export const Login: React.FC = () => {
       }
     },
   });
+
+  // Backend down → show service unavailable instead of login form
+  if (status === 'disconnected') {
+    return <ServiceUnavailable />;
+  }
 
   return (
     <div className="login">
