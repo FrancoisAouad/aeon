@@ -1,5 +1,5 @@
-DROP TABLE IF EXISTS aeon.documents CASCADE;
-CREATE TABLE aeon.documents (
+DROP TABLE IF EXISTS chatbot.documents CASCADE;
+CREATE TABLE chatbot.documents (
     id INT PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     content TEXT NOT NULL,
@@ -8,8 +8,8 @@ CREATE TABLE aeon.documents (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_aeon_category ON aeon.documents (category);
-INSERT INTO aeon.documents (id, title, content, category)
+CREATE INDEX IF NOT EXISTS idx_aeon_category ON chatbot.documents (category);
+INSERT INTO chatbot.documents (id, title, content, category)
 VALUES
 (1, 'FastAPI JWT Authentication Guide', 'Detailed guide on setting up a custom OAuth2 Bearer scheme in FastAPI for stateless JWT validation. Includes token creation using PyJWT and dependency injection for security checks.', 'authentication'),
 (2, 'Python Async/Await Best Practices', 'Tutorial on Python''s asyncio module, explaining the non-blocking nature of ''await'' and how the event loop manages concurrent I/O operations without relying on threads.', 'python'),
@@ -46,4 +46,6 @@ VALUES
 (33, 'FastAPI Background Tasks', 'Explains FastAPI background task execution and when to use task queues instead.', 'fastapi'),
 (34, 'Microservices Resilience Patterns', 'Covers retries, circuit breakers, timeouts, and bulkheads for building resilient services.', 'architecture');
 
-ANALYZE aeon.documents;
+INSERT INTO aeon.documents (title, content) VALUES
+('Aeon AI Assistant', 'Aeon is an AI-powered enterprise assistant named Astora. It helps teams answer questions from a knowledge base using RAG (Retrieval-Augmented Generation). Aeon embeds documents into a vector store using Ollama and retrieves relevant context to generate accurate answers with tinyllama.');
+ANALYZE chatbot.documents;

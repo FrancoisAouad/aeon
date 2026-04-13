@@ -47,10 +47,10 @@ class Configs(BaseSettings):
 
     # ── Lookup tables (not env-configurable) ────────────────────────────
     _ENV_DB_MAP: ClassVar[dict[str, str]] = {
-        "prod":  "aeon",
-        "stage": "aeon_stage",
-        "dev":   "aeon_dev",
-        "test":  "aeon_test",
+        "prod":  "aeon_chatbot",
+        "stage": "aeon_chatbot",
+        "dev":   "aeon_chatbot",
+        "test":  "aeon_chatbot",
     }
 
     _DB_ENGINE_MAP: ClassVar[dict[str, str]] = {
