@@ -1,0 +1,16 @@
+# CloudNativePG creates <cluster>-rw / -ro / -r Services itself. This alias
+# keeps `postgres` as the stable hostname the app charts point at, so they
+# don't need to know the operator's naming scheme (or that an operator is
+# involved at all).
+#
+# externalName must be a FQDN: a bare `postgres-rw` is returned as a CNAME and
+# leaves resolution to the client's search path, which is fragile.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "common.fullname" . }}
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+spec:
+  type: ExternalName
+  externalName: {{ include "common.fullname" . }}-rw.{{ .Release.Namespace }}.svc.cluster.local

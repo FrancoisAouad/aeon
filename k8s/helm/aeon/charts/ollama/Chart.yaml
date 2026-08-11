@@ -1,0 +1,10 @@
+apiVersion: v2
+name: ollama
+description: Ollama embedding/chat model server for aeon-ai
+type: application
+version: 0.1.0
+appVersion: "latest"
+dependencies:
+  - name: common
+    version: 0.1.0
+    repository: "file://../common"

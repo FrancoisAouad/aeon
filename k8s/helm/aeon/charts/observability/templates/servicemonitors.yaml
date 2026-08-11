@@ -1,0 +1,20 @@
+{{- if .Values.serviceMonitors.enabled }}
+{{- range .Values.serviceMonitors.targets }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "common.fullname" $ }}-{{ .name }}
+  labels:
+    {{- include "common.labels" $ | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .selector }}
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+  endpoints:
+    - port: {{ .port }}
+      path: {{ .path }}
+      interval: {{ $.Values.serviceMonitors.interval }}
+{{- end }}
+{{- end }}

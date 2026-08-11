@@ -1,0 +1,12 @@
+apiVersion: v2
+name: observability
+description: >
+  Glue between the aeon services and the upstream observability charts -
+  Grafana dashboards (discovered by kube-prometheus-stack's sidecar) and
+  ServiceMonitors telling the Prometheus Operator what to scrape.
+type: application
+version: 0.1.0
+dependencies:
+  - name: common
+    version: 0.1.0
+    repository: "file://../common"

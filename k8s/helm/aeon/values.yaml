@@ -1,0 +1,212 @@
+# Environment-neutral defaults for the aeon platform.
+#
+# These values make no assumption about where the cluster runs - no kind-isms,
+# no hardcoded storage class, no hardcoded ingress controller. On a real EKS
+# cluster this file is installed as-is:
+#
+#   helm upgrade --install aeon ./helm/aeon -n <namespace>
+#
+# For local kind development, layer helm/aeon/values-kind.yaml on top (this is
+# what the bootstrap scripts do automatically):
+#
+#   helm upgrade --install aeon ./helm/aeon -n <namespace> -f helm/aeon/values-kind.yaml
+#
+# ── How this file is scoped ───────────────────────────────────────────────
+# For OUR subcharts this file carries only `enabled` - the flag each
+# dependency's `condition:` in Chart.yaml reads. Everything else (images,
+# ports, resources, dependency hostnames, ingress) lives in that subchart's
+# own values.yaml, which is the single source of truth.
+#
+# Duplicating subchart defaults up here is how values silently drift: a stale
+# copy at this level wins over the subchart's own, so a fix applied in the
+# subchart appears to do nothing. Override here only to deliberately change a
+# subchart default, and only the specific keys being changed.
+#
+# Third-party charts are the exception - their values must live here because
+# we don't own their values.yaml.
+
+# ── Our components ────────────────────────────────────────────────────────
+# See charts/<name>/values.yaml for each one's settings.
+
+# Managed by the CloudNativePG operator, which the bootstrap scripts install
+# as a separate release beforehand (operators can't share a release with their
+# own CRs - see the note in Chart.yaml).
+postgres:
+  enabled: true
+
+redis:
+  enabled: true
+
+# Managed by the KubeBlocks operator, installed separately by the bootstrap
+# scripts. Qdrant has no OSS operator of its own.
+qdrant:
+  enabled: true
+
+ollama:
+  enabled: true
+
+n8n:
+  enabled: true
+
+backend:
+  enabled: true
+
+chatbot:
+  enabled: true
+
+frontend:
+  enabled: true
+
+otel-collector:
+  enabled: true
+
+# Our observability glue: Grafana dashboards + ServiceMonitors.
+observability:
+  enabled: true
+
+# ── Observability (upstream charts) ───────────────────────────────────────
+# Vendor-maintained charts, so their configuration has to live here. Service
+# names are pinned via fullnameOverride so the app charts and the OTel
+# Collector config can keep referring to plain `prometheus` / `loki` /
+# `tempo` / `pyroscope` hostnames.
+
+kube-prometheus-stack:
+  enabled: true
+  # kube-state-metrics and node-exporter scrape the cluster itself. Useful on
+  # a real cluster, mostly noise (and extra memory) on a laptop kind node -
+  # values-kind.yaml turns them off.
+  crds:
+    enabled: true
+  prometheus:
+    prometheusSpec:
+      retention: 7d
+      # Discover the ServiceMonitors from the observability subchart (and any
+      # others in the namespace) rather than only those with the release's
+      # own labels.
+      serviceMonitorSelectorNilUsesHelmValues: false
+      resources:
+        requests: { cpu: 100m, memory: 512Mi }
+        limits: { cpu: 1000m, memory: 2Gi }
+  alertmanager:
+    enabled: false
+  grafana:
+    enabled: true
+    fullnameOverride: grafana
+    defaultDashboardsEnabled: true
+    # Picks up the ConfigMaps the observability subchart ships.
+    sidecar:
+      dashboards:
+        enabled: true
+        label: grafana_dashboard
+        labelValue: "1"
+        folderAnnotation: grafana_folder
+        provider:
+          foldersFromFilesStructure: true
+    # Prometheus is wired up by the stack itself; these are the extra stores.
+    additionalDataSources:
+      - name: Loki
+        type: loki
+        uid: loki
+        access: proxy
+        url: http://loki:3100
+        jsonData:
+          maxLines: 1000
+          derivedFields:
+            - name: TraceID
+              matcherRegex: '"trace_id":"(\w+)"'
+              url: '$${__value.raw}'
+              datasourceUid: tempo
+      - name: Tempo
+        type: tempo
+        uid: tempo
+        access: proxy
+        url: http://tempo:3200
+        jsonData:
+          serviceMap:
+            datasourceUid: prometheus
+          nodeGraph:
+            enabled: true
+          lokiSearch:
+            datasourceUid: loki
+      - name: Pyroscope
+        type: grafana-pyroscope-datasource
+        uid: pyroscope
+        access: proxy
+        url: http://pyroscope:4040
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+
+loki:
+  enabled: true
+  fullnameOverride: loki
+  # Single-binary, filesystem-backed: the simplest topology the upstream
+  # chart offers, and the closest match to what this stack needs. The default
+  # is a multi-component distributed setup that also wants object storage.
+  deploymentMode: SingleBinary
+  loki:
+    auth_enabled: false
+    commonConfig:
+      replication_factor: 1
+    storage:
+      type: filesystem
+    schemaConfig:
+      configs:
+        - from: "2024-01-01"
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+            prefix: index_
+            period: 24h
+    limits_config:
+      retention_period: 744h
+  singleBinary:
+    replicas: 1
+    persistence:
+      enabled: true
+      size: 5Gi
+  # The distributed components must be explicitly zeroed in SingleBinary mode.
+  read: { replicas: 0 }
+  write: { replicas: 0 }
+  backend: { replicas: 0 }
+  chunksCache:
+    enabled: false
+  resultsCache:
+    enabled: false
+  lokiCanary:
+    enabled: false
+  test:
+    enabled: false
+
+tempo:
+  enabled: true
+  fullnameOverride: tempo
+  persistence:
+    enabled: true
+    size: 5Gi
+  tempo:
+    retention: 48h
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+
+pyroscope:
+  enabled: true
+  fullnameOverride: pyroscope
+  pyroscope:
+    persistence:
+      enabled: true
+      size: 2Gi
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+  alloy:
+    enabled: false

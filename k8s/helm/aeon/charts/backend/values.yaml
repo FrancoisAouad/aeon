@@ -1,0 +1,84 @@
+fullnameOverride: backend
+replicas: 1
+
+image:
+  repository: backend
+  tag: local
+  pullPolicy: Always
+
+service:
+  appPort: 5021
+  metricsPort: 8021
+
+resources:
+  requests: { cpu: 150m, memory: 256Mi }
+  limits: { cpu: 750m, memory: 768Mi }
+
+env:
+  nodeEnv: production
+  logLevel: info
+
+# Hostnames of sibling services this chart talks to. Fixed short names
+# (see each chart's fullnameOverride) - stable on both kind and EKS since
+# they're plain in-namespace Service DNS names, not IPs.
+dependencies:
+  postgresHost: postgres
+  postgresPort: 5432
+  postgresDatabase: aeon_backend
+  postgresSchema: aeon
+  postgresUser: svc_backend
+  # The postgres chart's basic-auth secret (also consumed by CloudNativePG's
+  # bootstrap), so there's a single source of truth for the app credentials.
+  postgresSecretName: postgres-auth
+  postgresSecretKey: password
+  redisHost: redis
+  redisPort: 6379
+  # Full OTLP traces URL - the app passes this straight to OTLPTraceExporter,
+  # so the /v1/traces path is required (see src/instrumentation.ts).
+  otelTracesUrl: http://otel-collector:4318/v1/traces
+  pyroscopeUrl: http://pyroscope:4040
+
+# Leave blank to auto-generate and persist across upgrades (templates/secret.yaml).
+jwt:
+  accessTokenSecret: ""
+  refreshTokenSecret: ""
+  resetPasswordTokenSecret: ""
+
+# OAuth is still wired into the app: AuthModule imports OauthModule, which
+# registers FacebookStrategy and GoogleStrategy as providers. Both call
+# passport's OAuth2Strategy in their constructor, which THROWS on a falsy
+# clientID - so an empty value here crashes the pod at boot, it does not
+# simply disable the feature.
+#
+# These placeholders exist only to keep the app bootable without real
+# credentials. Replace them with real values to actually use OAuth, or delete
+# src/auth/oauth (and its import in auth.module.ts) if OAuth is genuinely not
+# wanted - then these can go too.
+oauth:
+  facebookAppId: "oauth-disabled"
+  facebookAppSecret: "oauth-disabled"
+  facebookCallbackUrl: "http://localhost/auth/facebook/callback"
+  googleClientId: "oauth-disabled"
+  googleClientSecret: "oauth-disabled"
+  googleCallbackUrl: "http://localhost/auth/google/callback"
+
+smtp:
+  user: ""
+  pass: ""
+
+migrations:
+  # Run `prisma migrate deploy` in an initContainer before the app starts.
+  enabled: true
+
+ingress:
+  # Disabled by default: a cluster is not guaranteed to have an ingress
+  # controller. values-kind.yaml turns this on, since the bootstrap script
+  # installs ingress-nginx locally.
+  enabled: false
+  className: nginx
+  # Leave host empty to match any hostname - that is what lets the service be
+  # reached at http://localhost:8080/api/v2 with no DNS or hosts-file setup. Set a
+  # real hostname (e.g. api.aeon.local) on a real cluster.
+  host: ""
+  path: /api/v2
+  annotations: {}

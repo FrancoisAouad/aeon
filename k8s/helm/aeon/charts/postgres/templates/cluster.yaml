@@ -1,0 +1,42 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "common.fullname" . }}
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+spec:
+  instances: {{ .Values.instances }}
+  {{- if .Values.image.repository }}
+  imageName: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+  {{- end }}
+  imagePullPolicy: {{ .Values.image.pullPolicy }}
+  primaryUpdateStrategy: unsupervised
+  postgresql:
+    parameters:
+      # pg_stat_statements needs the library preloaded; the extension itself
+      # is created in postInitApplicationSQL below.
+      shared_preload_libraries: "pg_stat_statements"
+      pg_stat_statements.track: "all"
+  storage:
+    size: {{ .Values.persistence.size }}
+    {{- if .Values.persistence.storageClassName }}
+    storageClass: {{ .Values.persistence.storageClassName }}
+    {{- end }}
+  resources:
+    {{- toYaml .Values.resources | nindent 4 }}
+  bootstrap:
+    initdb:
+      database: {{ .Values.auth.database | quote }}
+      owner: {{ .Values.auth.username | quote }}
+      secret:
+        name: {{ include "common.fullname" . }}-auth
+      postInitApplicationSQL:
+        - CREATE SCHEMA IF NOT EXISTS {{ .Values.schema }} AUTHORIZATION {{ .Values.auth.username }};
+        - GRANT ALL ON SCHEMA {{ .Values.schema }} TO {{ .Values.auth.username }};
+        - ALTER ROLE {{ .Values.auth.username }} SET search_path TO {{ .Values.schema }}, public;
+        - ALTER DEFAULT PRIVILEGES FOR ROLE {{ .Values.auth.username }} IN SCHEMA {{ .Values.schema }} GRANT ALL ON TABLES TO {{ .Values.auth.username }};
+        - ALTER DEFAULT PRIVILEGES FOR ROLE {{ .Values.auth.username }} IN SCHEMA {{ .Values.schema }} GRANT ALL ON SEQUENCES TO {{ .Values.auth.username }};
+        - ALTER DEFAULT PRIVILEGES FOR ROLE {{ .Values.auth.username }} IN SCHEMA {{ .Values.schema }} GRANT ALL ON FUNCTIONS TO {{ .Values.auth.username }};
+        {{- range .Values.extensions }}
+        - CREATE EXTENSION IF NOT EXISTS {{ . | quote }};
+        {{- end }}

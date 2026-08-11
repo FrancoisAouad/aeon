@@ -1,0 +1,31 @@
+fullnameOverride: observability
+
+# Grafana dashboards, shipped as ConfigMaps. kube-prometheus-stack's Grafana
+# runs a sidecar that watches for ConfigMaps carrying this label and loads
+# them automatically - no provisioning file or volume mount needed.
+dashboards:
+  enabled: true
+  label: grafana_dashboard
+  labelValue: "1"
+  # Grafana folder the dashboards land in.
+  folder: aeon
+
+# ServiceMonitors replace the static scrape_configs the hand-rolled Prometheus
+# used: the operator discovers these and generates the scrape config itself.
+serviceMonitors:
+  enabled: true
+  interval: 15s
+  targets:
+    - name: backend
+      # Matches the Service the backend chart creates.
+      selector: backend
+      port: metrics
+      path: /metrics
+    # No chatbot target: the FastAPI service exposes no /metrics endpoint
+    # (nothing in chatbot/app mounts a Prometheus exporter). Its telemetry
+    # reaches Prometheus via the OTel Collector instead. Add a target here if
+    # a metrics endpoint is ever added to the service.
+    - name: otel-collector
+      selector: otel-collector
+      port: prom-exporter
+      path: /metrics

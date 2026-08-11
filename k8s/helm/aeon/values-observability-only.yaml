@@ -1,0 +1,20 @@
+# Install only the observability stack, skipping the app-facing components:
+#
+#   helm upgrade --install aeon ./helm/aeon -n <namespace> -f helm/aeon/values-observability-only.yaml
+
+postgres:
+  enabled: false
+redis:
+  enabled: false
+qdrant:
+  enabled: false
+ollama:
+  enabled: false
+n8n:
+  enabled: false
+backend:
+  enabled: false
+chatbot:
+  enabled: false
+frontend:
+  enabled: false

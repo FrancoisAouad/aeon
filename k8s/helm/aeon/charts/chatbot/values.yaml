@@ -1,0 +1,50 @@
+fullnameOverride: chatbot
+replicas: 1
+
+image:
+  repository: chatbot
+  tag: local
+  pullPolicy: Always
+
+service:
+  # Single port - the service exposes no separate metrics endpoint. Its
+  # telemetry goes out via OTLP to the collector, not a scraped /metrics.
+  appPort: 8000
+
+resources:
+  requests: { cpu: 150m, memory: 256Mi }
+  limits: { cpu: 750m, memory: 768Mi }
+
+env:
+  # Must be one of prod|stage|dev|test - see the ENV Literal in
+  # chatbot/app/core/config.py. Anything else fails validation at startup.
+  environment: prod
+  logLevel: info
+  corsOrigins: '["*"]'
+
+# Hostnames of sibling services this chart talks to, plus the backend's
+# secret - aeon-ai has no user store of its own, it only verifies the JWT
+# aeon-backend issues, so SECRET_KEY must equal the backend's signing key
+# rather than being generated separately.
+dependencies:
+  qdrantHost: qdrant
+  qdrantPort: 6334
+  ollamaBaseUrl: http://ollama:11434
+  ollamaEmbedModel: nomic-embed-text
+  ollamaChatModel: tinyllama
+  ollamaTimeout: 120
+  backendSecretName: backend-auth
+  backendSecretKey: access-token-secret
+
+ingress:
+  # Disabled by default: a cluster is not guaranteed to have an ingress
+  # controller. values-kind.yaml turns this on, since the bootstrap script
+  # installs ingress-nginx locally.
+  enabled: false
+  className: nginx
+  # Leave host empty to match any hostname - that is what lets the service be
+  # reached at http://localhost:8080/api/v1 with no DNS or hosts-file setup. Set a
+  # real hostname (e.g. chatbot.aeon.local) on a real cluster.
+  host: ""
+  path: /api/v1
+  annotations: {}

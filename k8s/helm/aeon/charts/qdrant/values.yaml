@@ -1,0 +1,42 @@
+fullnameOverride: qdrant
+
+# Managed by the KubeBlocks operator (a Cluster CR, not a StatefulSet).
+# KubeBlocks and its qdrant addon must already be installed - see
+# scripts/bootstrap.sh, which installs them as separate releases beforehand.
+# Qdrant has no open-source operator of its own (their operator ships only
+# with the commercial Hybrid Cloud offering), so KubeBlocks is the
+# operator-managed route here.
+kubeblocks:
+  # These must match the KubeBlocks version installed in the cluster - the
+  # Cluster API moved from apps.kubeblocks.io/v1alpha1 (clusterDefinitionRef /
+  # clusterVersionRef / componentDefRef) to apps.kubeblocks.io/v1 (clusterDef /
+  # serviceVersion) in KubeBlocks 1.0. Verify with:
+  #   kubectl api-resources --api-group=apps.kubeblocks.io
+  #   kubectl explain cluster.spec --api-version=apps.kubeblocks.io/v1
+  apiVersion: apps.kubeblocks.io/v1
+  clusterDef: qdrant
+  componentName: qdrant
+  # Leave empty to let the addon pick its default version. Check what the
+  # installed addon offers with:
+  #   kubectl get componentversions.apps.kubeblocks.io qdrant -o yaml
+  serviceVersion: ""
+  # Delete removes the cluster and its PVCs on `helm uninstall`. Use
+  # `WipeOut` only in throwaway environments, `DoNotTerminate` to protect data.
+  terminationPolicy: Delete
+  # Service KubeBlocks generates for the component, which the `qdrant` alias
+  # Service points at. Convention is <cluster>-<component>.
+  targetService: qdrant-qdrant
+
+replicas: 1
+
+service:
+  httpPort: 6333
+  grpcPort: 6334
+
+persistence:
+  size: 5Gi
+  storageClassName: ""
+
+resources:
+  requests: { cpu: 250m, memory: 256Mi }
+  limits: { cpu: 1000m, memory: 1Gi }

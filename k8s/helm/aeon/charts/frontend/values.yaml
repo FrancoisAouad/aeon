@@ -1,0 +1,32 @@
+fullnameOverride: frontend
+replicas: 1
+
+image:
+  repository: frontend
+  tag: local
+  pullPolicy: Always
+
+service:
+  port: 80
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { cpu: 250m, memory: 128Mi }
+
+# VITE_API_URL is baked into the static bundle at `pnpm build` time inside
+# the Dockerfile (Vite env vars aren't readable at container runtime), so
+# there's nothing to configure here - point the frontend at a different
+# backend by rebuilding the image with a different VITE_API_URL.
+
+ingress:
+  # Disabled by default: a cluster is not guaranteed to have an ingress
+  # controller. values-kind.yaml turns this on, since the bootstrap script
+  # installs ingress-nginx locally.
+  enabled: false
+  className: nginx
+  # Leave host empty to match any hostname - that is what lets the service be
+  # reached at http://localhost:8080/ with no DNS or hosts-file setup. Set a
+  # real hostname (e.g. app.aeon.local) on a real cluster.
+  host: ""
+  path: /
+  annotations: {}

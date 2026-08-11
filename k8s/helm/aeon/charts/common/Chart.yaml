@@ -1,0 +1,5 @@
+apiVersion: v2
+name: common
+description: Shared named templates (labels, selectors, fullname) for every aeon subchart
+type: library
+version: 0.1.0

@@ -1,0 +1,138 @@
+# Local-kind-only overlay. Apply on top of values.yaml:
+#
+#   helm upgrade --install aeon ./helm/aeon -n <namespace> -f helm/aeon/values-kind.yaml
+#
+# scripts/bootstrap.sh does this automatically. Nothing in here should ever be
+# required for a real EKS install - it exists purely to make the identical
+# charts behave on a single-node local-path-provisioner cluster with images
+# loaded in by `kind load docker-image` instead of pulled from a registry.
+
+postgres:
+  persistence:
+    storageClassName: standard
+
+qdrant:
+  persistence:
+    storageClassName: standard
+
+ollama:
+  persistence:
+    storageClassName: standard
+  # Trim the default prod-lite sizing further - a laptop rarely has 4Gi to
+  # spare for an idle embedding/chat model pair.
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: 2000m, memory: 3Gi }
+
+n8n:
+  persistence:
+    storageClassName: standard
+
+# ── Ingress ───────────────────────────────────────────────────────────────
+# On by default locally, because the bootstrap script installs ingress-nginx
+# and kind/kind-config.yaml maps a host port into the node. Everything is
+# reachable under http://localhost:8080 with no hosts-file entry:
+#
+#   http://localhost:8080/          frontend
+#   http://localhost:8080/api/v2    backend
+#   http://localhost:8080/api/v1    chatbot
+#   http://localhost:8080/grafana   grafana
+#
+# Port 8080 rather than 80 because rootless Podman cannot bind privileged
+# ports - see the note in kind/kind-config.yaml.
+#
+# Routing is by path rather than by hostname on purpose. Host-based rules
+# would need *.aeon.local entries in the hosts file on every machine (Windows
+# in particular does not resolve arbitrary *.localhost names). Paths need
+# nothing, and the two app services already namespace themselves cleanly -
+# backend serves /api/v2, chatbot serves /api/v1. ingress-nginx matches the
+# longest prefix first, so the frontend's "/" is a safe catch-all.
+backend:
+  image:
+    pullPolicy: IfNotPresent
+  ingress:
+    enabled: true
+
+chatbot:
+  image:
+    pullPolicy: IfNotPresent
+  ingress:
+    enabled: true
+
+frontend:
+  image:
+    pullPolicy: IfNotPresent
+  ingress:
+    enabled: true
+
+# ── Observability, trimmed for a laptop ──────────────────────────────────
+# The upstream stack assumes a real cluster. On a single kind node most of
+# the cluster-level scraping is noise, and the defaults reserve more memory
+# than the node can spare alongside Postgres, Qdrant and the app services.
+kube-prometheus-stack:
+  # Node/kubelet/etcd/scheduler scraping - not useful on a one-node kind cluster,
+  # and several of these targets don't exist or aren't reachable there anyway.
+  nodeExporter:
+    enabled: false
+  kubeStateMetrics:
+    enabled: false
+  kubeApiServer:
+    enabled: false
+  kubelet:
+    enabled: false
+  kubeControllerManager:
+    enabled: false
+  kubeScheduler:
+    enabled: false
+  kubeProxy:
+    enabled: false
+  kubeEtcd:
+    enabled: false
+  coreDns:
+    enabled: false
+  prometheus:
+    prometheusSpec:
+      retention: 24h
+      storageSpec:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: standard
+            accessModes: ["ReadWriteOnce"]
+            resources:
+              requests:
+                storage: 5Gi
+      resources:
+        requests: { cpu: 100m, memory: 256Mi }
+        limits: { cpu: 500m, memory: 1Gi }
+  grafana:
+    persistence:
+      enabled: true
+      storageClassName: standard
+      size: 1Gi
+    # Served under /grafana rather than its own hostname - see the ingress
+    # note above. Grafana builds absolute URLs for its assets and redirects,
+    # so it has to be told it lives under a subpath; without these two
+    # settings the page loads but every CSS/JS request 404s.
+    grafana.ini:
+      server:
+        root_url: "http://localhost:8080/grafana"
+        serve_from_sub_path: true
+    ingress:
+      enabled: true
+      ingressClassName: nginx
+      path: /grafana
+      pathType: Prefix
+
+loki:
+  singleBinary:
+    persistence:
+      storageClass: standard
+
+tempo:
+  persistence:
+    storageClassName: standard
+
+pyroscope:
+  pyroscope:
+    persistence:
+      storageClassName: standard
