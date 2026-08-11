@@ -1,0 +1,95 @@
+{
+  "_comment": [
+    "Reference schema for Grafana + Loki ingestion.",
+    "This file documents the flat JSON shape emitted by _LokiJsonFormatter.",
+    "In production the Python module (logging_config.py) drives dictConfig —",
+    "this file is the canonical field reference and can also be used as a",
+    "standalone dictConfig source if you prefer file-based config."
+  ],
+
+  "version": 1,
+  "disable_existing_loggers": false,
+
+  "formatters": {
+    "loki_json": {
+      "()": "app.core.configs.logging_config._LokiJsonFormatter",
+      "format": "%(message)s"
+    }
+  },
+
+  "filters": {
+    "correlation": {
+      "()": "app.core.configs.logging_config._CorrelationFilter"
+    },
+    "service": {
+      "()":           "app.core.configs.logging_config._ServiceContextFilter",
+      "service_name": "aeon-chatbot",
+      "version":      "1.0.0",
+      "environment":  "production"
+    },
+    "pii_sanitizer": {
+      "()": "app.core.configs.logging_config._PIISanitizerFilter"
+    }
+  },
+
+  "handlers": {
+    "console": {
+      "class":     "logging.StreamHandler",
+      "formatter": "loki_json",
+      "filters":   ["correlation", "service", "pii_sanitizer"],
+      "stream":    "ext://sys.stdout"
+    }
+  },
+
+  "root": {
+    "handlers": ["console"],
+    "level":    "INFO"
+  },
+
+  "loggers": {
+    "app": {
+      "handlers":  ["console"],
+      "level":     "INFO",
+      "propagate": false
+    },
+
+    "uvicorn":        { "handlers": ["console"], "level": "INFO",    "propagate": false },
+    "uvicorn.access": { "handlers": ["console"], "level": "WARNING", "propagate": false },
+    "uvicorn.error":  { "handlers": ["console"], "level": "WARNING", "propagate": false },
+
+    "asyncio":             { "handlers": ["console"], "level": "WARNING", "propagate": false },
+    "grpc":                { "handlers": ["console"], "level": "WARNING", "propagate": false },
+    "grpc._cython.cygrpc": { "handlers": ["console"], "level": "WARNING", "propagate": false }
+  },
+
+  "_field_reference": {
+    "_purpose": "Documents every top-level JSON key emitted by _LokiJsonFormatter. Fields are flat so a LogQL `| json` stage extracts them with no dotted-path selectors, e.g. {service=\"aeon-chatbot\"} | json | level=\"error\"",
+
+    "timestamp":        "ISO-8601 UTC with ms precision",
+    "level":             "Lowercase level name: debug | info | warning | error | critical",
+    "logger":            "Python logger name, e.g. app.core.rag.service",
+    "message":           "Rendered log message (PII-scrubbed)",
+
+    "service":           "Logical service name, e.g. aeon-chatbot",
+    "service_version":   "Semantic version, e.g. 1.0.0",
+    "environment":       "development | staging | production",
+
+    "trace_id":          "X-Correlation-Id header value, or no-correlation-id",
+    "request_id":        "Per-request UUID, or no-request-id",
+    "user_id":           "Authenticated tenant/user ID, or anonymous",
+
+    "file":              "Source filename, e.g. service.py",
+    "line":              "Line number (integer)",
+    "function":          "Function or method name",
+    "process_id":        "OS process ID (integer)",
+    "thread":            "Thread name, e.g. MainThread or asyncio runner",
+
+    "error": {
+      "_note":   "Present only on records with exc_info",
+      "type":    "Exception class name, e.g. ValueError",
+      "message": "str(exception)"
+    },
+
+    "_extra_fields": "Any keyword passed via extra={} is promoted to the root of the JSON object."
+  }
+}
