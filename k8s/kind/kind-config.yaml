@@ -1,0 +1,40 @@
+# Single-node local cluster. Everything else (namespace, workloads) comes
+# from `helm/aeon` - this file only describes the cluster shape.
+#
+#   kind create cluster --name aeon --config kind/kind-config.yaml
+#
+# NOTE: changing this file has no effect on an existing cluster. Recreate it:
+#   kind delete cluster --name aeon && ./scripts/bootstrap.sh
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    # Both settings below exist so an ingress controller can work on kind.
+    #
+    # kind nodes are containers, so there is no cloud load balancer to give a
+    # Service type=LoadBalancer an address - an ingress controller would sit
+    # there with <pending> forever. Instead the controller binds hostPort
+    # 80/443 *inside* the node, and these mappings forward host ports into it.
+    #
+    # The host side is 8080/8443, not 80/443, because rootless Podman cannot
+    # bind privileged ports (<1024) - it fails with "rootlessport cannot
+    # expose privileged port 80". So the stack is reached at
+    # http://localhost:8080 rather than http://localhost.
+    #
+    # containerPort stays 80/443: that is inside the node, where the ingress
+    # controller listens, and is unaffected by the host restriction.
+    extraPortMappings:
+      - containerPort: 80
+        hostPort: 8080
+        protocol: TCP
+      - containerPort: 443
+        hostPort: 8443
+        protocol: TCP
+    # The ingress-nginx install pins the controller to a node carrying this
+    # label, so it lands on the node whose ports were actually mapped above.
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"

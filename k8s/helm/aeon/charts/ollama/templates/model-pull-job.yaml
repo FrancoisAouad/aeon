@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "common.fullname" . }}-pull-models
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        {{- include "common.selectorLabels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: pull-models
+          image: "{{ .Values.modelPullJob.image.repository }}:{{ .Values.modelPullJob.image.tag }}"
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              OLLAMA_URL="http://{{ include "common.fullname" . }}:{{ .Values.service.port }}"
+              echo "Waiting for ollama at ${OLLAMA_URL}..."
+              until curl -sf "${OLLAMA_URL}/" > /dev/null; do sleep 3; done
+              {{- range .Values.models }}
+              echo "Pulling model {{ . }}..."
+              curl -sf -X POST "${OLLAMA_URL}/api/pull" -d '{"name":"{{ . }}","stream":false}'
+              echo
+              {{- end }}
+              echo "All models pulled."
+          resources:
+            {{- toYaml .Values.modelPullJob.resources | nindent 12 }}

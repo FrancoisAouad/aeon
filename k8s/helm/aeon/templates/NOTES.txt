@@ -1,0 +1,63 @@
+aeon platform installed into namespace "{{ .Release.Namespace }}" (release "{{ .Release.Name }}").
+
+Enabled components:
+{{- if .Values.postgres.enabled }}
+  - postgres        postgres:5432 (CloudNativePG Cluster)
+{{- end }}
+{{- if .Values.redis.enabled }}
+  - redis           {{ .Values.redis.fullnameOverride }}:{{ .Values.redis.service.port }}
+{{- end }}
+{{- if .Values.qdrant.enabled }}
+  - qdrant          qdrant:{{ .Values.qdrant.service.httpPort }} (KubeBlocks Cluster)
+{{- end }}
+{{- if .Values.ollama.enabled }}
+  - ollama          {{ .Values.ollama.fullnameOverride }}:{{ .Values.ollama.service.port }}
+{{- end }}
+{{- if .Values.n8n.enabled }}
+  - n8n             {{ .Values.n8n.fullnameOverride }}:{{ .Values.n8n.service.port }}
+{{- end }}
+{{- if .Values.backend.enabled }}
+  - backend         {{ .Values.backend.fullnameOverride }}:{{ .Values.backend.service.appPort }}
+{{- end }}
+{{- if .Values.chatbot.enabled }}
+  - chatbot         {{ .Values.chatbot.fullnameOverride }}:{{ .Values.chatbot.service.appPort }}
+{{- end }}
+{{- if .Values.frontend.enabled }}
+  - frontend        {{ .Values.frontend.fullnameOverride }}:{{ .Values.frontend.service.port }}
+{{- end }}
+{{- if index .Values "otel-collector" "enabled" }}
+  - otel-collector  {{ index .Values "otel-collector" "fullnameOverride" }}:{{ (index .Values "otel-collector" "service").otlpGrpcPort }}
+{{- end }}
+{{- if (index .Values "kube-prometheus-stack").enabled }}
+  - prometheus      (kube-prometheus-stack, Prometheus Operator)
+  - grafana         grafana:80
+{{- end }}
+{{- if .Values.loki.enabled }}
+  - loki            loki:3100
+{{- end }}
+{{- if .Values.tempo.enabled }}
+  - tempo           tempo:3200
+{{- end }}
+{{- if .Values.pyroscope.enabled }}
+  - pyroscope       pyroscope:4040
+{{- end }}
+
+Check rollout status:
+  kubectl get pods -n {{ .Release.Namespace }}
+{{- if .Values.postgres.enabled }}
+  kubectl get cluster.postgresql.cnpg.io -n {{ .Release.Namespace }}
+{{- end }}
+
+Access a service locally:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/backend 5021:5021
+  kubectl port-forward -n {{ .Release.Namespace }} svc/chatbot 8000:8000
+  kubectl port-forward -n {{ .Release.Namespace }} svc/frontend 8080:80
+{{- if (index .Values "kube-prometheus-stack").enabled }}
+  kubectl port-forward -n {{ .Release.Namespace }} svc/grafana 3000:80
+{{- end }}
+
+Read an auto-generated secret (see k8s/README.md for the full list):
+  kubectl get secret -n {{ .Release.Namespace }} postgres-auth -o jsonpath='{.data.password}' | base64 -d
+{{- if (index .Values "kube-prometheus-stack").enabled }}
+  kubectl get secret -n {{ .Release.Namespace }} grafana -o jsonpath='{.data.admin-password}' | base64 -d
+{{- end }}

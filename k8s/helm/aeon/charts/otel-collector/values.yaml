@@ -1,0 +1,17 @@
+fullnameOverride: otel-collector
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  otlpGrpcPort: 4317
+  otlpHttpPort: 4318
+  metricsPort: 8888
+  prometheusExporterPort: 8889
+  healthCheckPort: 13133
+
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { cpu: 500m, memory: 512Mi }

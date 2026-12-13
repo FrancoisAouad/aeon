@@ -1,0 +1,17 @@
+# Install only the application-facing components (data stores + the three
+# services), skipping the observability stack:
+#
+#   helm upgrade --install aeon ./helm/aeon -n <namespace> -f helm/aeon/values-app-only.yaml
+
+kube-prometheus-stack:
+  enabled: false
+loki:
+  enabled: false
+tempo:
+  enabled: false
+pyroscope:
+  enabled: false
+observability:
+  enabled: false
+otel-collector:
+  enabled: false

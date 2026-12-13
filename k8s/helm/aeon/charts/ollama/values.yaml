@@ -1,0 +1,32 @@
+fullnameOverride: ollama
+
+image:
+  repository: ollama/ollama
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  port: 11434
+
+persistence:
+  enabled: true
+  size: 20Gi
+  storageClassName: ""
+
+resources:
+  requests: { cpu: 500m, memory: 1Gi }
+  limits: { cpu: 2000m, memory: 4Gi }
+
+# Pulled by a post-install/post-upgrade Helm hook Job once the server is up.
+# Idempotent - `ollama pull` no-ops if the model is already present.
+models:
+  - nomic-embed-text
+  - tinyllama
+
+modelPullJob:
+  image:
+    repository: curlimages/curl
+    tag: latest
+  resources:
+    requests: { cpu: 50m, memory: 32Mi }
+    limits: { cpu: 250m, memory: 128Mi }

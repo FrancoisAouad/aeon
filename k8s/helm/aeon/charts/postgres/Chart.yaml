@@ -1,0 +1,13 @@
+apiVersion: v2
+name: postgres
+description: >
+  PostgreSQL managed by the CloudNativePG operator - a Cluster CR plus the
+  backend's role/schema/extension bootstrap. Requires the cloudnative-pg
+  operator to already be installed (see scripts/bootstrap.sh).
+type: application
+version: 0.1.0
+appVersion: "18"
+dependencies:
+  - name: common
+    version: 0.1.0
+    repository: "file://../common"

@@ -1,0 +1,27 @@
+apiVersion: {{ .Values.kubeblocks.apiVersion }}
+kind: Cluster
+metadata:
+  name: {{ include "common.fullname" . }}
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+spec:
+  clusterDef: {{ .Values.kubeblocks.clusterDef }}
+  terminationPolicy: {{ .Values.kubeblocks.terminationPolicy }}
+  componentSpecs:
+    - name: {{ .Values.kubeblocks.componentName }}
+      {{- if .Values.kubeblocks.serviceVersion }}
+      serviceVersion: {{ .Values.kubeblocks.serviceVersion | quote }}
+      {{- end }}
+      replicas: {{ .Values.replicas }}
+      resources:
+        {{- toYaml .Values.resources | nindent 8 }}
+      volumeClaimTemplates:
+        - name: data
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            {{- if .Values.persistence.storageClassName }}
+            storageClassName: {{ .Values.persistence.storageClassName }}
+            {{- end }}
+            resources:
+              requests:
+                storage: {{ .Values.persistence.size }}

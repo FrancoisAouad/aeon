@@ -1,0 +1,21 @@
+fullnameOverride: n8n
+
+image:
+  repository: n8nio/n8n
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  port: 5678
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClassName: ""
+
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { cpu: 500m, memory: 512Mi }
+
+# Leave unset to auto-generate and persist across upgrades (templates/secret.yaml).
+encryptionKey: ""

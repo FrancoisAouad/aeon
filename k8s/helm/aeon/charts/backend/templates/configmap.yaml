@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "common.fullname" . }}-config
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+data:
+  NODE_ENV: {{ .Values.env.nodeEnv | quote }}
+  APP_PORT: {{ .Values.service.appPort | quote }}
+  APP_NAME: aeon-backend
+  METRICS_PORT: {{ .Values.service.metricsPort | quote }}
+  LOG_LEVEL: {{ .Values.env.logLevel | quote }}
+  LOG_ENABLE_CONSOLE: "true"
+  CACHE_HOST: {{ .Values.dependencies.redisHost | quote }}
+  CACHE_PORT: {{ .Values.dependencies.redisPort | quote }}
+  # Read directly by src/instrumentation.ts (not via config.ts).
+  PYROSCOPE_APPLICATION_NAME: aeon-backend
+  PYROSCOPE_URL: {{ .Values.dependencies.pyroscopeUrl | quote }}
+  OTEL_SERVICE_NAME: aeon-backend
+  # NB: the app reads OTEL_EXPORTER_URL, not the OTel-standard
+  # OTEL_EXPORTER_OTLP_ENDPOINT, and passes it straight to OTLPTraceExporter -
+  # so it must be the full signal URL including the /v1/traces path.
+  OTEL_EXPORTER_URL: {{ .Values.dependencies.otelTracesUrl | quote }}
+  FACEBOOK_APP_ID: {{ .Values.oauth.facebookAppId | quote }}
+  FACEBBOOK_CALLBACK_URL: {{ .Values.oauth.facebookCallbackUrl | quote }}
+  GOOGLE_CLIENT_ID: {{ .Values.oauth.googleClientId | quote }}
+  GOOGLE_CALLBACK_URL: {{ .Values.oauth.googleCallbackUrl | quote }}
+  NODEMAILER_USER: {{ .Values.smtp.user | quote }}

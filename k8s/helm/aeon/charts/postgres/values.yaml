@@ -1,0 +1,46 @@
+fullnameOverride: postgres
+
+# Managed by the CloudNativePG operator (a Cluster CR, not a StatefulSet).
+# The operator must already be installed in the cluster - see
+# scripts/bootstrap.sh, which installs it as a separate Helm release before
+# this chart. Operators cannot be a dependency of the same release that
+# creates their CRs: the CRs get applied before the operator's webhooks are
+# serving, and the API server rejects them.
+
+instances: 1
+
+image:
+  # Must be a CloudNativePG operand image, NOT the stock `postgres` image.
+  # CNPG runs its own instance manager as PID 1 in place of the upstream
+  # entrypoint and expects the tooling layout its own images ship with, so
+  # `postgres:18` is off the supported path. Leave `repository` empty to let
+  # the operator pick its own default, tested operand image for its version.
+  repository: ghcr.io/cloudnative-pg/postgresql
+  tag: "18"
+  pullPolicy: IfNotPresent
+
+persistence:
+  size: 5Gi
+  storageClassName: ""
+
+resources:
+  requests: { cpu: 250m, memory: 256Mi }
+  limits: { cpu: 1000m, memory: 1Gi }
+
+auth:
+  database: aeon_backend
+  username: svc_backend
+  # Leave unset to auto-generate on first install and persist across upgrades
+  # (see templates/secret.yaml). Set explicitly to pin a value.
+  password: ""
+
+# Schema/extension bootstrap, run once by the operator against the freshly
+# initialised application database (as superuser, before the app connects).
+schema: aeon
+extensions:
+  - btree_gin
+  - btree_gist
+  - uuid-ossp
+  - pgcrypto
+  - pg_trgm
+  - pg_stat_statements

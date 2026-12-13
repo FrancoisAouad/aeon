@@ -1,0 +1,102 @@
+apiVersion: v2
+name: aeon
+description: >
+  Umbrella chart for the aeon platform - postgres, redis, qdrant, ollama, n8n,
+  the aeon-backend and aeon-ai (chatbot) application services, and the
+  Grafana/Loki/Prometheus/Tempo/Pyroscope/OTel observability stack. Every
+  component is an independently-installable subchart under charts/, toggled
+  via `<component>.enabled` in values.yaml.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+
+dependencies:
+  - name: common
+    version: 0.1.0
+    repository: "file://charts/common"
+
+  # NOTE: operators (cloudnative-pg, etc.) are deliberately NOT dependencies
+  # here. An operator cannot live in the same Helm release as the custom
+  # resources it reconciles: Helm applies the release in one pass, so the
+  # Cluster CR is submitted while the operator's validating webhook is
+  # registered but not yet serving, and the API server rejects it. They're
+  # installed as separate, earlier releases - see scripts/bootstrap.sh.
+
+  - name: postgres
+    version: 0.1.0
+    repository: "file://charts/postgres"
+    condition: postgres.enabled
+
+  - name: redis
+    version: 0.1.0
+    repository: "file://charts/redis"
+    condition: redis.enabled
+
+  - name: qdrant
+    version: 0.1.0
+    repository: "file://charts/qdrant"
+    condition: qdrant.enabled
+
+  - name: ollama
+    version: 0.1.0
+    repository: "file://charts/ollama"
+    condition: ollama.enabled
+
+  - name: n8n
+    version: 0.1.0
+    repository: "file://charts/n8n"
+    condition: n8n.enabled
+
+  - name: backend
+    version: 0.1.0
+    repository: "file://charts/backend"
+    condition: backend.enabled
+
+  - name: chatbot
+    version: 0.1.0
+    repository: "file://charts/chatbot"
+    condition: chatbot.enabled
+
+  - name: frontend
+    version: 0.1.0
+    repository: "file://charts/frontend"
+    condition: frontend.enabled
+
+  - name: otel-collector
+    version: 0.1.0
+    repository: "file://charts/otel-collector"
+    condition: otel-collector.enabled
+
+  # ── Observability: upstream, vendor-maintained charts ───────────────────
+  # kube-prometheus-stack bundles the Prometheus Operator with Prometheus,
+  # Alertmanager and Grafana. Unlike cloudnative-pg it is safe as a
+  # dependency here: it is explicitly engineered for single-release install
+  # (its webhook-cert hooks self-order), and the CRs involved - Prometheus,
+  # Alertmanager, and our ServiceMonitors - have no validating webhook. Only
+  # PrometheusRule/AlertmanagerConfig do, and this chart ships neither.
+  - name: kube-prometheus-stack
+    version: "88.2.0"
+    repository: "https://prometheus-community.github.io/helm-charts"
+    condition: kube-prometheus-stack.enabled
+
+  - name: loki
+    version: "7.3.0"
+    repository: "https://grafana.github.io/helm-charts"
+    condition: loki.enabled
+
+  - name: tempo
+    version: "1.24.4"
+    repository: "https://grafana.github.io/helm-charts"
+    condition: tempo.enabled
+
+  - name: pyroscope
+    version: "2.2.1"
+    repository: "https://grafana.github.io/helm-charts"
+    condition: pyroscope.enabled
+
+  # Our own glue: Grafana dashboards (picked up by the stack's sidecar) and
+  # ServiceMonitors for the app services.
+  - name: observability
+    version: 0.1.0
+    repository: "file://charts/observability"
+    condition: observability.enabled

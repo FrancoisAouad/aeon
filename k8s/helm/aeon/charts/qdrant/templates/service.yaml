@@ -1,0 +1,12 @@
+# KubeBlocks names the component's Service <cluster>-<component>. This alias
+# keeps `qdrant` as the stable hostname the chatbot chart points at, so the
+# app doesn't need to know the operator's naming scheme.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "common.fullname" . }}
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+spec:
+  type: ExternalName
+  externalName: {{ .Values.kubeblocks.targetService }}.{{ .Release.Namespace }}.svc.cluster.local

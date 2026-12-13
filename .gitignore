@@ -50,5 +50,8 @@ Thumbs.db
 *.mov
 *.wmv
 **/*.dump
-aeon-observability/**/data/**
-aeon-deployment/environments/.env.*
+backend/src/lib/prisma/generated/
+# Helm packages our own file:// subcharts into .tgz on `helm dependency update`.
+# Those archives then SHADOW the source directories in charts/, so edits to a
+# subchart silently stop taking effect. Third-party .tgz are kept (vendored).
+k8s/helm/aeon/charts/*-0.1.0.tgz

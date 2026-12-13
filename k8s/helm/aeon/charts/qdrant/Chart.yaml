@@ -1,0 +1,13 @@
+apiVersion: v2
+name: qdrant
+description: >
+  Qdrant vector store (the chatbot's only persistence layer), managed by the
+  KubeBlocks operator. Requires KubeBlocks + its qdrant addon to already be
+  installed (see scripts/bootstrap.sh).
+type: application
+version: 0.1.0
+appVersion: "latest"
+dependencies:
+  - name: common
+    version: 0.1.0
+    repository: "file://../common"
